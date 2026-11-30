@@ -1,0 +1,95 @@
+{% extends "panel/base_panel.html" %}
+{% load eco %}
+{% block head %}<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>{% endblock %}
+{% block seccion %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-xl font-bold">Dashboard global</h1>
+  <div class="flex gap-2 text-sm">
+    <a class="rounded-lg border bg-white px-3 py-1.5 hover:bg-slate-50" href="{% url 'panel:exportar' 'pdf' %}?{{ querystring }}">PDF</a>
+    <a class="rounded-lg border bg-white px-3 py-1.5 hover:bg-slate-50" href="{% url 'panel:exportar' 'xlsx' %}?{{ querystring }}">Excel</a>
+    <a class="rounded-lg border bg-white px-3 py-1.5 hover:bg-slate-50" href="{% url 'panel:exportar' 'csv' %}?{{ querystring }}">CSV</a>
+  </div>
+</div>
+
+<div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <a href="{% url 'panel:moderacion' %}" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm hover:shadow"><b>{{ pendientes.publicaciones }}</b> publicaciones por aprobar</a>
+  <a href="{% url 'panel:moderacion' %}" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm hover:shadow"><b>{{ pendientes.alimentos }}</b> alimentos por validar</a>
+  <a href="{% url 'panel:empresas' %}" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm hover:shadow"><b>{{ pendientes.empresas }}</b> empresas por verificar</a>
+  <a href="{% url 'panel:disputas' %}" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm hover:shadow"><b>{{ pendientes.disputas }}</b> disputas abiertas</a>
+</div>
+
+<form method="get" class="mb-6 grid gap-2 rounded-xl border bg-white p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+  <label>Desde<input type="date" name="desde" value="{{ f.desde }}" class="mt-1 w-full rounded-lg border px-2 py-1.5"></label>
+  <label>Hasta<input type="date" name="hasta" value="{{ f.hasta }}" class="mt-1 w-full rounded-lg border px-2 py-1.5"></label>
+  <label>Empresa<select name="empresa" class="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Todas</option>{% for e in empresas %}<option value="{{ e.pk }}" {% if f.empresa == e.pk|stringformat:'s' %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></label>
+  <label>Categoría<select name="categoria" class="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Todas</option>{% for c in categorias %}<option value="{{ c.pk }}" {% if f.categoria == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select></label>
+  <label>Tipo de operación<select name="tipo" class="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Todos</option>{% for v, l in tipos %}<option value="{{ v }}" {% if f.tipo == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Estado de operación<select name="estado" class="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Todos</option>{% for v, l in estados %}<option value="{{ v }}" {% if f.estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Modalidad de cobro<select name="modalidad_cobro" class="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Todas</option>{% for v, l in modalidades %}<option value="{{ v }}" {% if f.modalidad_cobro == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Municipio<input name="municipio" value="{{ f.municipio }}" class="mt-1 w-full rounded-lg border px-2 py-1.5"></label>
+  <label>Estado (entidad)<input name="estado_geo" value="{{ f.estado_geo }}" class="mt-1 w-full rounded-lg border px-2 py-1.5"></label>
+  <div class="flex items-end gap-2 lg:col-span-3"><button class="rounded-lg bg-slate-800 px-5 py-2 text-white">Aplicar filtros</button><a class="py-2 text-slate-500 underline" href="{% url 'panel:inicio' %}">Limpiar</a>
+    <span class="ml-auto self-center text-xs text-slate-400">Los mismos filtros se aplican a todas las métricas y a las exportaciones.</span></div>
+</form>
+
+<h2 class="mb-2 font-semibold">Publicado vs. recuperado (kg)</h2>
+<div class="mb-1 grid grid-cols-2 gap-3 lg:grid-cols-6">
+  {% with c=d.cantidades %}
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Publicada</p><p class="text-lg font-bold">{{ c.publicada|num }}</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Solicitada</p><p class="text-lg font-bold">{{ c.solicitada|num }}</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Acordada</p><p class="text-lg font-bold">{{ c.acordada|num }}</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Entregada</p><p class="text-lg font-bold">{{ c.entregada|num }}</p></div>
+  <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-3"><p class="text-xs text-emerald-700">Aceptada (recuperada)</p><p class="text-lg font-bold text-emerald-800">{{ c.aceptada|num }}</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Aprovechada</p><p class="text-lg font-bold">{{ c.aprovechada|num }}</p></div>
+  {% endwith %}
+</div>
+<p class="mb-6 text-xs text-slate-500">Se recuperó el <b>{{ d.porcentaje_recuperado|floatformat:1 }}%</b> de lo publicado. Publicado no equivale a recuperado. Solo se suman unidades de peso (kg y toneladas).</p>
+
+<div class="mb-6 grid gap-4 lg:grid-cols-2">
+  <div class="rounded-xl border bg-white p-4"><h3 class="mb-2 text-sm font-semibold">Evolución mensual (kg)</h3><canvas id="gSerie" height="150"></canvas></div>
+  <div class="rounded-xl border bg-white p-4"><h3 class="mb-2 text-sm font-semibold">Operaciones por estado</h3><canvas id="gEstados" height="150"></canvas></div>
+</div>
+
+<h2 class="mb-2 font-semibold">Indicadores comerciales</h2>
+<div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Operaciones</p><p class="text-lg font-bold">{{ d.n_operaciones }}</p><p class="text-xs text-slate-400">{{ d.n_completadas }} completadas · {{ d.n_canceladas }} canceladas</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Valor intermediado</p><p class="text-lg font-bold">{{ d.valor_intermediado|dinero }}</p><p class="text-xs text-slate-400">Ticket prom. {{ d.ticket_promedio|dinero }}</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Conversión</p><p class="text-lg font-bold">{{ d.tasa_conversion|floatformat:1 }}%</p><p class="text-xs text-slate-400">completadas / solicitudes válidas</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Cancelación</p><p class="text-lg font-bold">{{ d.tasa_cancelacion|floatformat:1 }}%</p><p class="text-xs text-slate-400">{{ d.empresas_participantes }} empresas participantes</p></div>
+  <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-3"><p class="text-xs text-emerald-700">Comisiones cobradas</p><p class="text-lg font-bold text-emerald-800">{{ d.comisiones.ingreso_cobrado|dinero }}</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Comisiones calculadas</p><p class="text-lg font-bold">{{ d.comisiones.calculada|dinero }}</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Comisiones exigibles</p><p class="text-lg font-bold">{{ d.comisiones.exigible|dinero }}</p></div>
+  <div class="rounded-xl border bg-white p-3"><p class="text-xs text-slate-500">Facturadas</p><p class="text-lg font-bold">{{ d.comisiones.facturada|dinero }}</p></div>
+</div>
+
+<div class="mb-6 grid gap-4 lg:grid-cols-2">
+  <div class="rounded-xl border bg-white p-4"><h3 class="mb-2 text-sm font-semibold">Por categoría (kg)</h3>
+    <table class="w-full text-sm"><thead class="text-left text-xs uppercase text-slate-500"><tr><th>Categoría</th><th class="text-right">Acordado</th><th class="text-right">Aceptado</th><th class="text-right">Ops.</th></tr></thead><tbody class="divide-y">
+    {% for c in d.por_categoria %}<tr><td class="py-1">{{ c.categoria }}</td><td class="text-right">{{ c.acordada|num }}</td><td class="text-right">{{ c.aceptada|num }}</td><td class="text-right">{{ c.n }}</td></tr>{% empty %}<tr><td colspan="4" class="py-4 text-center text-slate-400">Sin datos</td></tr>{% endfor %}</tbody></table></div>
+  <div class="rounded-xl border bg-white p-4"><h3 class="mb-2 text-sm font-semibold">Distribución geográfica (kg aceptados)</h3>
+    <table class="w-full text-sm"><tbody class="divide-y">{% for g in d.por_geo %}<tr><td class="py-1">{{ g.estado }}</td><td class="text-right">{{ g.aceptada|num }}</td><td class="text-right text-slate-400">{{ g.n }} ops.</td></tr>{% empty %}<tr><td class="py-4 text-center text-slate-400">Sin datos</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<div class="mb-6 grid gap-4 lg:grid-cols-2">
+  <div class="rounded-xl border bg-white p-4"><h3 class="mb-2 text-sm font-semibold">Rescate de alimentos (kg)</h3>
+    <dl class="grid grid-cols-2 gap-1 text-sm"><dt class="text-slate-500">Publicados</dt><dd class="text-right">{{ d.alimentos.publicados|num }}</dd><dt class="text-slate-500">Solicitados</dt><dd class="text-right">{{ d.alimentos.solicitados|num }}</dd><dt class="text-slate-500">Entregados</dt><dd class="text-right">{{ d.alimentos.entregados|num }}</dd><dt class="text-slate-500">Aprovechados</dt><dd class="text-right font-semibold text-emerald-700">{{ d.alimentos.aprovechados|num }}</dd><dt class="text-slate-500">Vencidos / no recuperados</dt><dd class="text-right">{{ d.alimentos.vencidos }}</dd><dt class="text-slate-500">Establecimientos</dt><dd class="text-right">{{ d.alimentos.establecimientos }}</dd></dl></div>
+  <div class="rounded-xl border bg-white p-4"><h3 class="mb-2 text-sm font-semibold">Plataforma y ambiente</h3>
+    <dl class="grid grid-cols-2 gap-1 text-sm"><dt class="text-slate-500">Particulares registrados</dt><dd class="text-right">{{ d.cuentas.particulares }}</dd><dt class="text-slate-500">Empresas</dt><dd class="text-right">{{ d.cuentas.empresas }} ({{ d.cuentas.empresas_verificadas }} verificadas)</dd><dt class="text-slate-500">Publicaciones activas</dt><dd class="text-right">{{ d.cuentas.publicaciones_activas }}</dd>
+    <dt class="text-slate-500">CO₂e evitado (est.)</dt><dd class="text-right">{% if d.co2 is None %}<span class="text-xs text-slate-400">Sin factores documentados</span>{% else %}{{ d.co2|num }} kg{% endif %}</dd></dl>
+    <p class="mt-2 text-xs text-slate-400">El CO₂ solo se estima con factores versionados cargados en «Factores CO₂».</p></div>
+</div>
+
+{{ d.serie|json_script:"datos-serie" }}
+{{ d.por_estado_lista|json_script:"datos-estados" }}
+<script>
+const serie = JSON.parse(document.getElementById('datos-serie').textContent);
+const estados = JSON.parse(document.getElementById('datos-estados').textContent);
+new Chart(document.getElementById('gSerie'), { type: 'line', data: { labels: serie.map(s => s.mes), datasets: [
+  { label: 'Publicado', data: serie.map(s => s.publicado), borderColor: '#94a3b8', backgroundColor: '#94a3b8', tension: .3 },
+  { label: 'Recuperado (aceptado)', data: serie.map(s => s.recuperado), borderColor: '#059669', backgroundColor: '#059669', tension: .3 } ] },
+  options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } } });
+new Chart(document.getElementById('gEstados'), { type: 'doughnut', data: { labels: estados.map(e => e[0]), datasets: [{ data: estados.map(e => e[1]),
+  backgroundColor: ['#059669','#0ea5e9','#f59e0b','#ef4444','#8b5cf6','#14b8a6','#64748b','#f97316','#84cc16','#ec4899','#06b6d4','#a3a3a3'] }] },
+  options: { plugins: { legend: { position: 'bottom' } } } });
+</script>
+{% endblock %}

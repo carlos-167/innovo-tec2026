@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mx-auto max-w-lg rounded-xl border bg-white p-8 text-center">
+  <h1 class="mb-2 text-xl font-bold">Esta web es para administradores y empresas</h1>
+  <p class="text-sm text-slate-600">Tu cuenta no pertenece a ninguna empresa ni tiene un rol de administración. Si representas a una empresa, <a class="text-eco-700 underline" href="{% url 'cuentas:registro_empresa' %}">regístrala aquí</a>; si debes administrar la plataforma, pide a un superadministrador que te asigne un rol.</p>
+</div>
+{% endblock %}

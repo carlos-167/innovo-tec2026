@@ -1,0 +1,24 @@
+{% extends "panel/base_panel.html" %}
+{% load eco %}
+{% block seccion %}
+<h1 class="mb-1 text-xl font-bold">Facturas de comisión</h1>
+<p class="mb-4 text-sm text-slate-500">EcoCircular emite una factura por cada comisión (generador y comprador son documentos separados). Aquí registras el UUID que devuelve tu PAC; una factura emitida nunca se elimina. El IVA es ilustrativo: confirma el tratamiento con tu asesor fiscal.</p>
+<form class="mb-4 text-sm"><select name="estado" onchange="this.form.submit()" class="rounded-lg border px-3 py-2"><option value="">Todos los estados</option>{% for v, l in estados %}<option value="{{ v }}" {% if estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
+<div class="space-y-3">
+{% for f in pagina %}
+  <div class="rounded-xl border bg-white p-4 text-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2"><b>{{ f.concepto }}</b>{% badge f.estado f.get_estado_display %}</div>
+    <p class="text-slate-500">Emisor: {{ f.emisor }} · Receptor: {{ f.receptor_nombre }} {% if f.receptor_rfc %}({{ f.receptor_rfc }}){% else %}<span class="text-amber-700">(sin RFC)</span>{% endif %} · Operación <a class="text-eco-700 underline" href="{% url 'panel:finanzas_operacion' f.operacion.pk %}">{{ f.operacion.folio }}</a></p>
+    <p>Base {{ f.base|dinero }} + IVA {{ f.iva|dinero }} = <b>{{ f.total|dinero }}</b></p>
+    {% if f.uuid_cfdi %}<p class="text-xs text-slate-500">UUID: {{ f.uuid_cfdi }}</p>
+    {% else %}
+    <form method="post" action="{% url 'panel:factura_cfdi' f.pk %}" enctype="multipart/form-data" class="mt-2 flex flex-wrap items-center gap-2">{% csrf_token %}
+      <input name="uuid" placeholder="UUID del CFDI (36 caracteres)" class="min-w-[260px] flex-1 rounded border px-2 py-1.5">
+      <input type="file" name="xml" accept=".xml" class="text-xs"><input type="file" name="pdf" accept=".pdf" class="text-xs">
+      <button class="rounded-lg bg-eco-600 px-3 py-1.5 text-white">Registrar CFDI</button></form>
+    {% endif %}
+  </div>
+{% empty %}<p class="rounded-xl border bg-white p-8 text-center text-slate-500">Sin facturas.</p>{% endfor %}
+</div>
+{% include "partials/_paginacion.html" %}
+{% endblock %}

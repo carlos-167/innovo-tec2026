@@ -1,0 +1,10 @@
+{% load eco %}
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center justify-between text-sm">
+  <span class="text-slate-500">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} registros</span>
+  <span class="flex gap-2">
+    {% if pagina.has_previous %}<a class="rounded border bg-white px-3 py-1 hover:bg-slate-100" href="?pagina={{ pagina.previous_page_number }}{% qs_sin_pagina %}">Anterior</a>{% endif %}
+    {% if pagina.has_next %}<a class="rounded border bg-white px-3 py-1 hover:bg-slate-100" href="?pagina={{ pagina.next_page_number }}{% qs_sin_pagina %}">Siguiente</a>{% endif %}
+  </span>
+</nav>
+{% endif %}

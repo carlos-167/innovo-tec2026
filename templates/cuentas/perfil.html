@@ -1,0 +1,18 @@
+{% extends "portal/base_cuenta.html" %}
+{% load eco %}
+{% block seccion %}
+<h1 class="mb-4 text-xl font-bold">Mi perfil</h1>
+<form method="post" class="max-w-2xl rounded-xl border bg-white p-6">{% csrf_token %}
+  {% include "partials/_form.html" %}
+  <button class="mt-4 rounded-lg bg-eco-600 px-4 py-2 text-white hover:bg-eco-700">Guardar</button>
+</form>
+<h2 class="mb-2 mt-8 text-lg font-semibold">Mis empresas</h2>
+<ul class="space-y-2">
+  {% for e in empresas_usuario %}
+  <li class="flex items-center justify-between rounded-lg border bg-white p-3">
+    <span>{{ e.nombre }} <span class="ml-2">{% badge e.estado_verificacion e.get_estado_verificacion_display %}</span></span>
+    <a class="text-sm text-eco-700 underline" href="{% url 'cuentas:empresa' e.pk %}">Administrar</a>
+  </li>
+  {% empty %}<li class="text-sm text-slate-500">No perteneces a ninguna empresa. <a class="text-eco-700 underline" href="{% url 'cuentas:registro_empresa' %}">Registrar una</a>.</li>{% endfor %}
+</ul>
+{% endblock %}

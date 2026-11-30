@@ -1,0 +1,8 @@
+{% extends "panel/base_panel.html" %}
+{% block seccion %}
+<h1 class="mb-4 text-xl font-bold">Bitácora administrativa</h1>
+<div class="overflow-x-auto rounded-xl border bg-white"><table class="w-full text-left text-sm">
+<thead class="border-b bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-2">Fecha</th><th>Usuario</th><th>Acción</th><th>Objeto</th><th>Detalle</th></tr></thead><tbody class="divide-y">
+{% for b in pagina %}<tr><td class="px-4 py-2 whitespace-nowrap">{{ b.fecha|date:"d/m/Y H:i" }}</td><td>{{ b.usuario.username|default:"—" }}</td><td>{{ b.accion }}</td><td>{{ b.objeto }}</td><td class="text-slate-500">{{ b.detalle }}</td></tr>{% empty %}<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Sin registros.</td></tr>{% endfor %}</tbody></table></div>
+{% include "partials/_paginacion.html" %}
+{% endblock %}

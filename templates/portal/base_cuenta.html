@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Mi empresa · EcoCircular{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-[210px_1fr]">
+  <aside class="space-y-1 text-sm">
+    {% with ruta=request.resolver_match.url_name %}
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'mis_publicaciones' or ruta == 'publicacion_crear' or ruta == 'publicacion_editar' or ruta == 'publicacion_detalle' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'portal:mis_publicaciones' %}">Mis publicaciones</a>
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'historial' or ruta == 'operacion_detalle' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'portal:historial' %}">Historial completo</a>
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'perfil' or ruta == 'empresa' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'cuentas:perfil' %}">Perfil y empresas</a>
+    {% endwith %}
+  </aside>
+  <section>{% block seccion %}{% endblock %}</section>
+</div>
+{% endblock %}

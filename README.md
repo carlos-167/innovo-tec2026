@@ -1,1 +1,61 @@
-# innovo-tec2026
+# EcoCircular (Django + Supabase PostgreSQL)
+
+Plataforma web de intermediación y aprovechamiento de recursos: marketplace de residuos y productos reutilizables,
+comisión bilateral, rescate de alimentos, finanzas, facturación y estadísticas de impacto.
+
+## Puesta en marcha (Windows / PowerShell)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+1. Copia `.env.example` a `.env` y reemplaza `[YOUR-DATABASE-PASSWORD]` por la contraseña de tu base en Supabase
+   (Project Settings → Database). Si tiene caracteres especiales (`@ : / # ? %`), codifícalos en la URL (`@` → `%40`).
+2. Crea las tablas en Supabase y un superadministrador:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py createsuperuser
+.\.venv\Scripts\python.exe manage.py cargar_demo   # opcional: materiales, empresas y publicaciones de ejemplo
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Abre http://127.0.0.1:8000/ (sitio) y http://127.0.0.1:8000/panel/ (administración).
+
+Para trabajar sin conexión a Supabase usa `USE_SQLITE=1` (`$env:USE_SQLITE = "1"`).
+
+## Mapa de la aplicación
+
+La web es de **administración**; las empresas solo gestionan sus publicaciones y consultan su historial.
+Las acciones de compradores y particulares (explorar el marketplace, solicitar, comprar, favoritos, solicitar alimentos)
+no están en la web: corresponden a la PWA móvil.
+
+| Zona | Ruta | Quién |
+|---|---|---|
+| Entrada (cada rol va a su zona) | `/` | todos |
+| Empresas: mis publicaciones (crear, editar, pausar, finalizar) e historial completo | `/mi/` | usuarios de una empresa |
+| Panel de administración | `/panel/` | roles R01, R02, R03, R09 |
+| Admin técnico de Django | `/admin/` | superusuarios |
+
+Panel: estadísticas (filtros + PDF/Excel/CSV), moderación de publicaciones/empresas, usuarios y roles (altas, suspensión,
+permisos), catálogo (categorías, materiales, tarifas de comisión, factores CO₂), operaciones y finanzas (nueva operación,
+avance, cobro de las dos comisiones, pago vía plataforma, liquidación, conciliación), facturas (registro de UUID del CFDI),
+disputas y casos especiales, contenido «Aprende» y bitácora.
+
+Roles: R01 todo · R02 moderación, empresas, disputas, catálogo y operaciones (sin dinero) · R03 operaciones, cobros,
+facturas y tarifas · R09 contenido.
+
+## Pruebas
+
+```powershell
+$env:USE_SQLITE = "1"; .\.venv\Scripts\python.exe manage.py test apps.portal
+```
+
+## Pendiente de definir (no inventado en el código)
+
+- Pasarela de pagos (modalidad B): hoy se registran los movimientos a mano; falta integrar un proveedor con soporte de marketplace.
+- Timbrado de CFDI: se registra el UUID que devuelva el PAC; falta la integración por API. El IVA (16 %) es ilustrativo.
+- Las siete decisiones de negocio abiertas (sección 9 del documento): el código sigue la propuesta vigente (comisión sobre cantidad aceptada, porcentajes por parte configurables).
+- Archivos: se guardan en `media/` local; para producción conviene Supabase Storage u otro almacenamiento de objetos.
+- PWA, API REST (DRF) y notificaciones push (FCM) quedan fuera de esta entrega web.

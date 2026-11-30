@@ -1,0 +1,10 @@
+{% extends "panel/base_panel.html" %}
+{% block seccion %}
+<a href="{% url 'panel:finanzas' %}" class="text-sm text-slate-500 hover:underline">← Operaciones y finanzas</a>
+<h1 class="mb-1 mt-2 text-xl font-bold">Nueva operación</h1>
+<p class="mb-4 text-sm text-slate-500">Se reserva la cantidad en la publicación, se congelan los porcentajes de comisión vigentes y se calculan las dos comisiones (generador y comprador).</p>
+<form method="post" class="max-w-3xl rounded-xl border bg-white p-6">{% csrf_token %}
+  {% include "partials/_form.html" %}
+  <div class="mt-4 flex gap-2"><button class="rounded-lg bg-eco-600 px-5 py-2 text-white hover:bg-eco-700">Crear operación</button><a class="rounded-lg border px-5 py-2" href="{% url 'panel:finanzas' %}">Cancelar</a></div>
+</form>
+{% endblock %}

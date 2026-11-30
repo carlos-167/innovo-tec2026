@@ -1,0 +1,131 @@
+"""Configuración de EcoCircular (Django + PostgreSQL en Supabase)."""
+import os
+from pathlib import Path
+
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-key-change-me")
+DEBUG = os.getenv("DEBUG", "True").lower() in ("1", "true", "yes")
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.humanize",
+    "apps.cuentas",
+    "apps.catalogo",
+    "apps.marketplace",
+    "apps.operaciones",
+    "apps.finanzas",
+    "apps.alimentos",
+    "apps.contenido",
+    "apps.estadisticas",
+    "apps.panel",
+    "apps.portal",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "apps.cuentas.context_processors.contexto_global",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+
+
+# --- Base de datos -----------------------------------------------------------
+# DATABASE_URL apunta a PostgreSQL en Supabase. USE_SQLITE=1 permite trabajar
+# sin conexión (solo para desarrollo local rápido).
+def _configurar_base_de_datos():
+    if os.getenv("USE_SQLITE", "").lower() in ("1", "true", "yes"):
+        return {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        raise ImproperlyConfigured("Falta DATABASE_URL en el archivo .env")
+    if "[YOUR-DATABASE-PASSWORD]" in url:
+        raise ImproperlyConfigured(
+            "Edita el archivo .env y reemplaza [YOUR-DATABASE-PASSWORD] por la contraseña real "
+            "de tu base de datos de Supabase (Project Settings > Database)."
+        )
+    cfg = dj_database_url.parse(url, conn_max_age=60)
+    cfg.setdefault("OPTIONS", {})["sslmode"] = "require"
+    return {"default": cfg}
+
+
+DATABASES = _configurar_base_de_datos()
+
+AUTH_USER_MODEL = "cuentas.Usuario"
+AUTHENTICATION_BACKENDS = ["apps.cuentas.backends.EmailOUsernameBackend"]
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LANGUAGE_CODE = "es-mx"
+TIME_ZONE = "America/Mexico_City"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT.mkdir(exist_ok=True)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+# RNF-010: validación de tamaño de archivos (5 MB)
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+LOGIN_URL = "cuentas:login"
+LOGIN_REDIRECT_URL = "portal:entrada"
+LOGOUT_REDIRECT_URL = "cuentas:login"
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Tasa de IVA usada en solicitudes de facturación (confirmar con asesor fiscal)
+IVA_PORCENTAJE = 16
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

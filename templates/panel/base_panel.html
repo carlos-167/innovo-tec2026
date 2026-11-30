@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Panel · EcoCircular{% endblock %}
+{% block content %}
+{% with ruta=request.resolver_match.url_name clave=request.resolver_match.kwargs.clave %}
+<div class="grid gap-6 lg:grid-cols-[220px_1fr]">
+  <aside class="space-y-1 text-sm">
+    <p class="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Panel de administración</p>
+    {% if user.is_superuser or 'R01' in user.codigos_rol or 'R02' in user.codigos_rol or 'R03' in user.codigos_rol %}
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'inicio' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:inicio' %}">📊 Estadísticas</a>{% endif %}
+    {% if user.is_superuser or 'R01' in user.codigos_rol or 'R02' in user.codigos_rol %}
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'moderacion' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:moderacion' %}">✅ Moderación</a>
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'empresas' or ruta == 'empresa_detalle' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:empresas' %}">🏢 Empresas</a>
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'disputas' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:disputas' %}">⚖️ Disputas</a>
+    <a class="block rounded-lg px-3 py-2 {% if clave == 'categorias' or clave == 'materiales' or clave == 'factores' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:crud_lista' 'categorias' %}">🗂 Categorías</a>
+    <a class="block rounded-lg px-3 py-2 {% if clave == 'materiales' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:crud_lista' 'materiales' %}">🧱 Materiales</a>
+    <a class="block rounded-lg px-3 py-2 {% if clave == 'factores' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:crud_lista' 'factores' %}">🌱 Factores CO₂</a>
+    {% endif %}
+    {% if user.is_superuser or 'R01' in user.codigos_rol or 'R02' in user.codigos_rol or 'R03' in user.codigos_rol %}
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'finanzas' or ruta == 'finanzas_operacion' or ruta == 'operacion_nueva' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:finanzas' %}">💰 Operaciones y finanzas</a>
+    {% endif %}
+    {% if user.is_superuser or 'R01' in user.codigos_rol or 'R03' in user.codigos_rol %}
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'facturas' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:facturas' %}">🧾 Facturas</a>
+    <a class="block rounded-lg px-3 py-2 {% if clave == 'tarifas' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:crud_lista' 'tarifas' %}">% Tarifas de comisión</a>
+    {% endif %}
+    {% if user.is_superuser or 'R01' in user.codigos_rol or 'R09' in user.codigos_rol %}
+    <a class="block rounded-lg px-3 py-2 {% if clave == 'contenido' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:crud_lista' 'contenido' %}">📰 Contenido Aprende</a>
+    {% endif %}
+    {% if user.is_superuser or 'R01' in user.codigos_rol %}
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'usuarios' or ruta == 'usuario_editar' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:usuarios' %}">👥 Usuarios y roles</a>
+    <a class="block rounded-lg px-3 py-2 {% if ruta == 'bitacora' %}bg-eco-600 text-white{% else %}hover:bg-white{% endif %}" href="{% url 'panel:bitacora' %}">📜 Bitácora</a>
+    {% endif %}
+  </aside>
+  <section class="min-w-0">{% block seccion %}{% endblock %}</section>
+</div>
+{% endwith %}
+{% endblock %}

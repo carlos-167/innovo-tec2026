@@ -1,0 +1,30 @@
+{% extends "portal/base_cuenta.html" %}
+{% load eco %}
+{% block seccion %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <h1 class="text-xl font-bold">{{ empresa.nombre }}</h1>
+  {% badge empresa.estado_verificacion empresa.get_estado_verificacion_display %}
+</div>
+{% if empresa.motivo_rechazo %}<div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">Motivo: {{ empresa.motivo_rechazo }}</div>{% endif %}
+{% if not empresa.verificada %}<div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Sube tu constancia de situación fiscal y acta constitutiva para que un administrador verifique la empresa. Hasta entonces no podrás publicar a su nombre.</div>{% endif %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <form method="post" class="rounded-xl border bg-white p-5">{% csrf_token %}
+    <h2 class="mb-3 font-semibold">Datos de la empresa</h2>
+    <p class="mb-3 text-xs text-slate-500">RFC: <b>{{ empresa.rfc }}</b> (para cambiarlo contacta a un administrador)</p>
+    {% include "partials/_form.html" %}
+    <button class="mt-4 rounded-lg bg-eco-600 px-4 py-2 text-white hover:bg-eco-700">Guardar</button>
+  </form>
+  <div class="space-y-4">
+    <form method="post" enctype="multipart/form-data" class="rounded-xl border bg-white p-5">{% csrf_token %}
+      <h2 class="mb-3 font-semibold">Documentos de verificación</h2>
+      {% with form=doc_form %}{% include "partials/_form.html" %}{% endwith %}
+      <input type="hidden" name="subir_documento" value="1">
+      <button class="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-white hover:bg-slate-900">Subir documento</button>
+    </form>
+    <div class="rounded-xl border bg-white p-5">
+      <h2 class="mb-2 font-semibold">Documentos cargados</h2>
+      <ul class="space-y-1 text-sm">{% for d in empresa.documentos.all %}<li>📄 {{ d.tipo }} <span class="text-slate-400">· {{ d.subido|date:"d/m/Y" }}</span></li>{% empty %}<li class="text-slate-500">Aún no hay documentos.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

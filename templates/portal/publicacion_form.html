@@ -1,0 +1,9 @@
+{% extends "portal/base_cuenta.html" %}
+{% block seccion %}
+<h1 class="mb-4 text-xl font-bold">{{ titulo }}</h1>
+<form method="post" enctype="multipart/form-data" class="rounded-xl border bg-white p-6">{% csrf_token %}
+  {% include "partials/_form.html" %}
+  <p class="mt-4 text-xs text-slate-500">Las publicaciones pasan por moderación antes de aparecer en el marketplace. Fotos de hasta 5 MB.</p>
+  <div class="mt-4 flex gap-2"><button class="rounded-lg bg-eco-600 px-5 py-2 text-white hover:bg-eco-700">Guardar y enviar a revisión</button><a href="{% url 'portal:mis_publicaciones' %}" class="rounded-lg border px-5 py-2">Cancelar</a></div>
+</form>
+{% endblock %}

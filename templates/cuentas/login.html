@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Entrar · EcoCircular{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md rounded-xl border bg-white p-6 shadow-sm">
+  <h1 class="mb-1 text-xl font-bold">Entrar a EcoCircular</h1>
+  <p class="mb-4 text-sm text-slate-500">Usa tu correo o tu nombre de usuario.</p>
+  <form method="post" class="space-y-4">{% csrf_token %}
+    {% if form.errors %}<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">Usuario o contraseña incorrectos.</div>{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div><label class="mb-1 block text-sm font-medium">Correo o usuario</label>{{ form.username }}</div>
+    <div><label class="mb-1 block text-sm font-medium">Contraseña</label>{{ form.password }}</div>
+    <button class="w-full rounded-lg bg-eco-600 py-2 font-medium text-white hover:bg-eco-700">Entrar</button>
+  </form>
+  <p class="mt-4 text-center text-sm text-slate-500">¿Eres una empresa nueva? <a class="text-eco-700 underline" href="{% url 'cuentas:registro_empresa' %}">Registrar mi empresa</a></p>
+</div>
+<script>document.querySelectorAll('input[name=username],input[name=password]').forEach(i=>i.className='w-full rounded-lg border border-slate-300 px-3 py-2 text-sm');</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "portal/base_cuenta.html" %}
+{% load eco %}
+{% block seccion %}
+<h1 class="mb-1 text-xl font-bold">Historial completo</h1>
+<p class="mb-4 text-sm text-slate-500">Todas las operaciones y publicaciones de tu cuenta y de tus empresas.</p>
+<form class="mb-4 flex gap-2 text-sm"><input name="q" value="{{ q }}" placeholder="Buscar por folio o título" class="rounded-lg border px-3 py-2"><button class="rounded-lg bg-slate-800 px-4 py-2 text-white">Buscar</button></form>
+<h2 class="mb-2 font-semibold">Operaciones</h2>
+<div class="divide-y rounded-xl border bg-white">
+{% for o in operaciones %}<a href="{% url 'portal:operacion_detalle' o.pk %}" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm hover:bg-slate-50"><span><b>{{ o.folio }}</b> · {{ o.publicacion.titulo }} <span class="text-slate-400">· {{ o.creada|date:"d/m/Y" }}</span></span><span class="flex items-center gap-3"><span class="text-slate-600">{{ o.valor_comercial|dinero }}</span>{% badge o.estado o.get_estado_display %}</span></a>{% empty %}<p class="p-6 text-center text-sm text-slate-500">Sin operaciones.</p>{% endfor %}
+</div>
+{% include "partials/_paginacion.html" with pagina=operaciones %}
+<h2 class="mb-2 mt-8 font-semibold">Publicaciones</h2>
+<div class="divide-y rounded-xl border bg-white">
+{% for p in publicaciones %}<a href="{% url 'portal:publicacion_detalle' p.pk %}" class="flex items-center justify-between px-4 py-3 text-sm hover:bg-slate-50"><span>{{ p.titulo }} <span class="text-slate-400">· {{ p.creada|date:"d/m/Y" }} · {{ p.cantidad|num }} {{ p.unidad }}</span></span>{% badge p.estado p.get_estado_display %}</a>{% empty %}<p class="p-6 text-center text-sm text-slate-500">Sin publicaciones.</p>{% endfor %}
+</div>
+{% endblock %}
