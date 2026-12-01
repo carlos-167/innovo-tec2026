@@ -28,7 +28,7 @@ def cambiar_estado(op, nuevo, usuario, nota=""):
 def aceptar_solicitud(solicitud, usuario, modalidad_cobro=Operacion.DIRECTO):
     """El generador acepta: se crea la operación con folio y se reservan cantidades (pasos 4-5 de MF-05).
     LÜMA no cobra comisiones: el ingreso de la plataforma es la membresía."""
-    pub = Publicacion.objects.select_for_update().select_related("material__categoria", "empresa", "usuario").get(pk=solicitud.publicacion_id)
+    pub = Publicacion.objects.select_for_update(of=("self",)).select_related("material__categoria", "empresa", "usuario").get(pk=solicitud.publicacion_id)
     solicitud = Solicitud.objects.select_for_update().get(pk=solicitud.pk)
     if solicitud.estado != Solicitud.PENDIENTE:
         raise ErrorNegocio("Esta solicitud ya fue atendida.")
