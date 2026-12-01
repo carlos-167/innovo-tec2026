@@ -31,6 +31,12 @@ struct PublicacionDetalleView: View {
         let puedeSolicitar = !esPropia && pub.esVisible && (store.usuario?.puedeSolicitar ?? false)
 
         List {
+            if pub.fotoURL != nil {
+                Section {
+                    PortadaFoto(url: pub.fotoURL, categoria: pub.material.categoria, alto: 230)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {

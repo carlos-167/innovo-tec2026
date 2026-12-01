@@ -113,6 +113,8 @@ nonisolated struct Publicacion: Identifiable, Hashable, Codable, Sendable {
     var estadoEntidad: String
     var municipio: String
     var creadaEn: Date
+    /// Foto del material (la que se tomó al publicar). nil si no tiene.
+    var fotoURL: URL? = nil
 
     var cantidadDisponible: Decimal { cantidadTotal - cantidadReservada }
     var esVisible: Bool { Estado.visibles.contains(estado) }
@@ -157,6 +159,8 @@ nonisolated struct NuevaPublicacion: Hashable, Sendable {
     var frecuencia: Publicacion.Frecuencia = .unica
     var estadoEntidad = ""
     var municipio = ""
+    /// Empresa (verificada) a cuyo nombre se publica. nil = a nombre propio (solo particulares).
+    var empresaId: Int?
     /// Foto en JPEG (ya reducida). Se sube con la publicación y sirve para la detección con IA.
     var foto: Data?
 

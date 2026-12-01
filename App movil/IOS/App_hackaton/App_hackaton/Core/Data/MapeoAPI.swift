@@ -66,6 +66,7 @@ nonisolated struct PublicacionDTO: Decodable {
     let propietarioNombre: String
     let esMia: Bool
     let creada: String
+    let foto: String?
 }
 
 nonisolated struct SolicitudDTO: Decodable {
@@ -137,6 +138,7 @@ nonisolated struct AlimentoDTO: Decodable {
     let esMio: Bool
     let soyReceptor: Bool
     let creada: String
+    let foto: String?
 }
 
 // MARK: - Fechas
@@ -184,6 +186,18 @@ nonisolated enum MapeoAPI {
 
     static func decimal0(_ texto: String?) -> Decimal { decimal(texto) ?? 0 }
 
+    /// Dirección completa de una foto ("https://…" o "/media/…"); nil si no hay.
+    static func urlFoto(_ texto: String?) -> URL? {
+        guard let texto, !texto.isEmpty else { return nil }
+        var direccion = texto
+        // Detrás del proxy de Render el servidor podría anunciar http; iOS solo permite https.
+        if direccion.hasPrefix("http://"), !direccion.contains("127.0.0.1") {
+            direccion = "https://" + direccion.dropFirst("http://".count)
+        }
+        if direccion.hasPrefix("http") { return URL(string: direccion) }
+        return URL(string: direccion, relativeTo: ConfiguracionAPI.urlBase)?.absoluteURL
+    }
+
     // Unidades: la API usa "lt" para litros.
     static func unidad(_ codigo: String) -> Unidad {
         codigo == "lt" ? .l : (Unidad(rawValue: codigo) ?? .kg)
@@ -194,13 +208,14 @@ nonisolated enum MapeoAPI {
     }
 
     static func usuario(_ d: UsuarioDTO) -> Usuario {
-        let empresa = d.empresas.first.map { e in
+        let empresas = d.empresas.map { e in
             Empresa(id: e.id, razonSocial: e.razonSocial, nombreComercial: e.nombre, rfc: e.rfc,
                     estado: e.estadoGeo, municipio: e.municipio,
                     verificacion: Empresa.Verificacion(rawValue: e.estadoVerificacion) ?? .pendiente)
         }
+        let principal = empresas.first { $0.verificacion == .aprobada } ?? empresas.first
         return Usuario(id: d.id, nombre: d.nombre, email: d.email,
-                       roles: d.roles.compactMap(RolCodigo.init(rawValue:)), empresa: empresa)
+                       roles: d.roles.compactMap(RolCodigo.init(rawValue:)), empresa: principal, empresas: empresas)
     }
 
     static func clasificacion(tipoCategoria: String) -> Material.Clasificacion {
@@ -256,7 +271,8 @@ nonisolated enum MapeoAPI {
             frecuencia: d.frecuencia.isEmpty ? .unica : .recurrente,
             estadoEntidad: d.estadoGeo,
             municipio: d.municipio,
-            creadaEn: FechaAPI.fecha(d.creada) ?? .now
+            creadaEn: FechaAPI.fecha(d.creada) ?? .now,
+            fotoURL: urlFoto(d.foto)
         )
     }
 
@@ -375,7 +391,8 @@ nonisolated enum MapeoAPI {
             ventanaFin: nil,
             estado: estadoAlimento(d.estado),
             reservadoPorId: d.soyReceptor ? yo : nil,
-            creadaEn: FechaAPI.fecha(d.creada) ?? .now
+            creadaEn: FechaAPI.fecha(d.creada) ?? .now,
+            fotoURL: urlFoto(d.foto)
         )
     }
 

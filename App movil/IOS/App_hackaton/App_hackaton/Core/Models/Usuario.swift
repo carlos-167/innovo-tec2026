@@ -72,7 +72,16 @@ nonisolated struct Usuario: Identifiable, Hashable, Codable, Sendable {
     var nombre: String
     var email: String
     var roles: [RolCodigo]
+    /// Empresa principal: la primera verificada (o la primera, si ninguna lo está).
     var empresa: Empresa?
+    /// Todas las empresas a las que pertenece.
+    var empresas: [Empresa] = []
+
+    /// Empresas a cuyo nombre puede publicar (las verificadas).
+    var empresasVerificadas: [Empresa] { empresas.filter { $0.verificacion == .aprobada } }
+
+    /// Los usuarios particulares (R08) pueden publicar a su nombre; los demás, solo a nombre de una empresa.
+    var puedePublicarSinEmpresa: Bool { roles.contains(.particular) }
 
     /// R04 "Publicar recursos disponibles" y R08 "Publicar, comprar, donar e intercambiar".
     var puedePublicar: Bool {

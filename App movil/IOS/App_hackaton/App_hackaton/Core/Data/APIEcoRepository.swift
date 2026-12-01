@@ -146,8 +146,10 @@ final class APIEcoRepository: EcoRepository {
             "tipo_recoleccion": MapeoAPI.codigo(borrador.recoleccion),
             "frecuencia": borrador.frecuencia == .recurrente ? "mensual" : "",
         ]
-        // Las empresas publican a su nombre; los particulares, sin empresa.
-        if let empresa = usuario.empresa, empresa.verificacion == .aprobada {
+        // Las empresas publican a su nombre; los particulares pueden hacerlo sin empresa.
+        if let empresaId = borrador.empresaId {
+            cuerpo["empresa"] = empresaId
+        } else if !usuario.puedePublicarSinEmpresa, let empresa = usuario.empresasVerificadas.first {
             cuerpo["empresa"] = empresa.id
         }
         let dto: PublicacionDTO

@@ -70,6 +70,10 @@ final class AppStore {
         cargando = true
         defer { cargando = false }
         do {
+            // Datos de la cuenta al día (p. ej. cuando un administrador verifica la empresa).
+            if let actualizado = try await repositorio.sesionGuardada() {
+                self.usuario = actualizado
+            }
             materiales = try await repositorio.materiales()
             publicaciones = try await repositorio.publicaciones()
             solicitudes = try await repositorio.solicitudes()

@@ -83,6 +83,8 @@ nonisolated struct PublicacionAlimento: Identifiable, Hashable, Codable, Sendabl
     var estado: Estado
     var reservadoPorId: Int?
     var creadaEn: Date
+    /// Foto del alimento. nil si no tiene.
+    var fotoURL: URL? = nil
 
     /// Solo la CADUCIDAD vencida bloquea; el consumo preferente vencido no.
     func estaCaducado(hoy: Date = .now, calendario: Calendar = .current) -> Bool {

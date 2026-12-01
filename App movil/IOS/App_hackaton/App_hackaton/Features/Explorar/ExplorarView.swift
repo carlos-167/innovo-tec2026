@@ -222,6 +222,29 @@ struct PortadaCategoria: View {
     }
 }
 
+/// Portada de tarjeta: la foto real si existe; mientras carga o si no hay, la ilustración de la categoría.
+struct PortadaFoto: View {
+    let url: URL?
+    let categoria: String
+    var alto: CGFloat = 150
+
+    var body: some View {
+        PortadaCategoria(categoria: categoria, alto: alto)
+            .overlay {
+                if let url {
+                    AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { fase in
+                        if let imagen = fase.image {
+                            imagen.resizable().scaledToFill()
+                        }
+                    }
+                }
+            }
+            .frame(height: alto)
+            .frame(maxWidth: .infinity)
+            .clipped()
+    }
+}
+
 /// Tarjeta de publicación de los mockups: portada, precio, favorito, título, lugar, cantidad y oferente.
 struct TarjetaPublicacion: View {
     let publicacion: Publicacion
@@ -234,7 +257,7 @@ struct TarjetaPublicacion: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PortadaCategoria(categoria: publicacion.material.categoria)
+            PortadaFoto(url: publicacion.fotoURL, categoria: publicacion.material.categoria)
                 .overlay(alignment: .bottomLeading) {
                     ChipEtiqueta(texto: etiqueta.0, tono: etiqueta.1).padding(14)
                 }
@@ -290,7 +313,7 @@ struct TarjetaAlimento: View {
     var body: some View {
         let estado = alimento.estadoEfectivo()
         VStack(alignment: .leading, spacing: 0) {
-            PortadaCategoria(categoria: alimento.categoria, alto: 120)
+            PortadaFoto(url: alimento.fotoURL, categoria: alimento.categoria, alto: 120)
                 .overlay(alignment: .bottomLeading) {
                     ChipEtiqueta(texto: alimento.modalidad == .donacion ? "Donación" : "\(alimento.precioUnitario.mxn) / \(alimento.unidad.simbolo)",
                                  tono: alimento.modalidad == .donacion ? .aviso : .exito)

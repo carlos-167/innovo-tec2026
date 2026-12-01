@@ -8,7 +8,7 @@
 import Foundation
 import Security
 
-enum ConfiguracionAPI {
+nonisolated enum ConfiguracionAPI {
     /// Servidor de producción en Render (la app siempre se conecta aquí).
     static let urlBaseTexto = "https://innovo-tec2026.onrender.com/api/v1/"
     static let urlBase = URL(string: urlBaseTexto)!

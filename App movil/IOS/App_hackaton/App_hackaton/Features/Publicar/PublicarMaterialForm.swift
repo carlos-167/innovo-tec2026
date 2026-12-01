@@ -26,7 +26,15 @@ struct PublicarMaterialForm: View {
     @State private var deteccion: DeteccionMaterial?
     @State private var avisoIA: String?
 
-    private var errores: [String] { borrador.validar() }
+    private var errores: [String] {
+        var lista = borrador.validar()
+        if let u = store.usuario, borrador.empresaId == nil, !u.puedePublicarSinEmpresa {
+            lista.insert(u.empresas.isEmpty
+                         ? "Para publicar necesitas pertenecer a una empresa verificada (regístrala en la web)."
+                         : "Elige la empresa a nombre de la cual publicas.", at: 0)
+        }
+        return lista
+    }
 
     /// Materiales agrupados por categoría, conservando el orden del catálogo.
     private var categorias: [(nombre: String, materiales: [Material])] {
@@ -43,6 +51,7 @@ struct PublicarMaterialForm: View {
         NavigationStack {
             Form {
                 seccionFoto
+                seccionEmpresa
 
                 Section("Qué ofreces") {
                     Picker("Material", selection: $borrador.materialId) {
@@ -147,6 +156,50 @@ struct PublicarMaterialForm: View {
             }
             .alertaError($error)
             .interactiveDismissDisabled(enviando || detectando)
+        }
+    }
+
+    // MARK: - Empresa
+
+    @ViewBuilder
+    private var seccionEmpresa: some View {
+        if let usuario = store.usuario {
+            let verificadas = usuario.empresasVerificadas
+            Section {
+                if verificadas.isEmpty && !usuario.puedePublicarSinEmpresa {
+                    if usuario.empresas.isEmpty {
+                        Label("Tu cuenta no pertenece a ninguna empresa. Regístrala desde la web para poder publicar.",
+                              systemImage: "building.2")
+                            .foregroundStyle(Color.ecoNaranja)
+                    } else {
+                        ForEach(usuario.empresas) { empresa in
+                            HStack {
+                                Text(empresa.nombreComercial)
+                                Spacer()
+                                StatusBadge(empresa.verificacion)
+                            }
+                        }
+                        Label("Un administrador debe verificar tu empresa en el panel web antes de que puedas publicar.",
+                              systemImage: "hourglass")
+                            .font(.footnote)
+                            .foregroundStyle(Color.ecoNaranja)
+                    }
+                } else {
+                    Picker("Publicar como", selection: $borrador.empresaId) {
+                        if usuario.puedePublicarSinEmpresa {
+                            Text("A mi nombre").tag(Int?.none)
+                        }
+                        ForEach(verificadas) { Text($0.nombreComercial).tag(Optional($0.id)) }
+                    }
+                }
+            } header: {
+                Text("Empresa")
+            }
+            .onAppear {
+                if borrador.empresaId == nil, !usuario.puedePublicarSinEmpresa {
+                    borrador.empresaId = verificadas.first?.id
+                }
+            }
         }
     }
 

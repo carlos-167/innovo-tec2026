@@ -29,6 +29,12 @@ struct AlimentoDetalleView: View {
         let reservadoPorMi = alimento.reservadoPorId != nil && alimento.reservadoPorId == store.usuario?.id
 
         return List {
+            if alimento.fotoURL != nil {
+                Section {
+                    PortadaFoto(url: alimento.fotoURL, categoria: alimento.categoria, alto: 200)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     StatusBadge(estado)

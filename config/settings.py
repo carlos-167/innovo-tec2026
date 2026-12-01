@@ -136,6 +136,29 @@ STORAGES = {
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Fotos (publicaciones, alimentos, documentos). En Render el disco se borra en cada despliegue,
+# así que en producción se guardan en Supabase Storage (API compatible con S3) si hay credenciales.
+SUPABASE_S3_ACCESS_KEY = os.getenv("SUPABASE_S3_ACCESS_KEY", "").strip()
+if SUPABASE_S3_ACCESS_KEY:
+    _proyecto = os.getenv("SUPABASE_PROYECTO", "yljujeziunxrrssbeqqg").strip()
+    _bucket = os.getenv("SUPABASE_S3_BUCKET", "fotos").strip()
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": SUPABASE_S3_ACCESS_KEY,
+            "secret_key": os.getenv("SUPABASE_S3_SECRET_KEY", "").strip(),
+            "bucket_name": _bucket,
+            "endpoint_url": f"https://{_proyecto}.supabase.co/storage/v1/s3",
+            "region_name": os.getenv("SUPABASE_S3_REGION", "us-west-2").strip(),
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+            "file_overwrite": False,
+            "querystring_auth": False,
+            # URL pública del bucket: https://<proyecto>.supabase.co/storage/v1/object/public/<bucket>/<archivo>
+            "custom_domain": f"{_proyecto}.supabase.co/storage/v1/object/public/{_bucket}",
+        },
+    }
 # RNF-010: validación de tamaño de archivos (5 MB)
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
