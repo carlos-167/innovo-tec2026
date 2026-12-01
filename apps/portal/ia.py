@@ -94,7 +94,8 @@ def _llamar(mensajes, modelo_id=None, json_mode=True):
         if e.code in (400, 404) and "model" in detalle:
             raise ErrorIA(f"El modelo «{modelo_id}» no está disponible en Groq. Revisa GROQ_MODEL / GROQ_MODEL_VISION.")
         raise ErrorIA("El servicio de IA no pudo responder. Intenta más tarde.")
-    except (urllib.error.URLError, TimeoutError):
+    except (urllib.error.URLError, TimeoutError) as e:
+        log.warning("Sin conexión con Groq: %s", e)
         raise ErrorIA("No se pudo conectar con el servicio de IA. Intenta más tarde.")
     try:
         return datos["choices"][0]["message"]["content"] or ""
@@ -193,6 +194,8 @@ def _imagen_como_data_url(archivo):
 
 
 def _primer_json(texto):
+    # Los modelos que «piensan» pueden anteponer <think>…</think>; eso no es la respuesta.
+    texto = re.sub(r"<think>.*?</think>", "", texto or "", flags=re.S).strip()
     try:
         return json.loads(texto)
     except json.JSONDecodeError:
@@ -202,6 +205,7 @@ def _primer_json(texto):
                 return json.loads(m.group(0))
             except json.JSONDecodeError:
                 pass
+    log.warning("Respuesta de visión sin JSON válido: %.300s", texto)
     raise ErrorIA("La IA no pudo interpretar la foto. Elige el material manualmente.")
 
 
@@ -232,6 +236,7 @@ def clasificar_foto(user_id, archivo, catalogo=None):
         ]},
     ]
     d = _primer_json(_llamar(mensajes, modelo_vision(), json_mode=False))
+    log.info("Detección por foto: %s", {k: d.get(k) for k in ("material_id", "confianza", "categoria_sugerida")})
     por_id = {c["id"]: c for c in catalogo}
     try:
         material_id = int(d.get("material_id")) if d.get("material_id") is not None else None

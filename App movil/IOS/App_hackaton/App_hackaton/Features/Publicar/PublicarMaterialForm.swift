@@ -248,6 +248,9 @@ struct PublicarMaterialForm: View {
                 aplicar(d)
                 deteccion = d
             } catch {
+                #if DEBUG
+                print("[IA] Detección por foto falló: \(error)")
+                #endif
                 avisoIA = "\(error.localizedDescription) Puedes llenar el formulario manualmente; la foto se conserva."
             }
         }
