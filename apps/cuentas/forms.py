@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.db import transaction
 
+from .validadores import aplicar_reglas
 from .models import DocumentoEmpresa, Empresa, EmpresaUsuario, Rol, Usuario
 
 CLASE_INPUT = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
@@ -25,9 +26,10 @@ class EstiloMixin:
             else:
                 w.attrs["class"] = CLASE_INPUT
             if isinstance(w, forms.Textarea):
-                w.attrs.setdefault("rows", 3)
+                w.attrs["rows"] = 4
             if isinstance(w, forms.DateInput):
                 w.input_type = "date"
+        aplicar_reglas(self.fields)
 
 
 class RegistroParticularForm(EstiloMixin, UserCreationForm):

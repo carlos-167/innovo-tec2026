@@ -1,9 +1,9 @@
 {% if form.non_field_errors %}
 <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>
 {% endif %}
-<div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+<div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
 {% for field in form %}
-  <div class="{% if field.field.widget.input_type == 'textarea' or field.name == 'descripcion' or field.name == 'cuerpo' or field.name == 'mensaje' or field.name == 'roles' %}sm:col-span-2{% endif %}">
+  <div class="{% if field.field.widget.input_type == 'textarea' or field.name == 'descripcion' or field.name == 'cuerpo' or field.name == 'mensaje' or field.name == 'roles' %}sm:col-span-2 xl:col-span-3{% endif %}">
     {% if field.field.widget.input_type == 'checkbox' %}
       <label class="flex items-center gap-2 text-sm font-medium text-slate-700">{{ field }} {{ field.label }}</label>
     {% else %}

@@ -1,11 +1,11 @@
 {% extends "panel/base_panel.html" %}
 {% load eco %}
 {% block seccion %}
-<div class="mb-4 flex items-center justify-between"><h1 class="text-xl font-bold">Usuarios y roles</h1><a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'panel:usuario_crear' %}">+ Nuevo usuario</a></div>
-<form class="mb-4 flex flex-wrap gap-2 text-sm"><input name="q" value="{{ q }}" placeholder="Nombre, usuario o correo" class="rounded-lg border px-3 py-2">
-  <select name="rol" class="rounded-lg border px-3 py-2"><option value="">Todos los roles</option>{% for r in roles %}<option value="{{ r.codigo }}" {% if rol == r.codigo %}selected{% endif %}>{{ r }}</option>{% endfor %}</select><button class="rounded-lg bg-slate-800 px-4 py-2 text-white">Filtrar</button></form>
-<div class="overflow-x-auto rounded-xl border bg-white"><table class="w-full text-left text-sm">
-<thead class="border-b bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-2">Usuario</th><th>Correo</th><th>Roles</th><th>Estado</th><th></th></tr></thead><tbody class="divide-y">
+<div class="mb-4 flex items-center justify-between"><h1 class="titulo-pagina mb-4">Usuarios y roles</h1><a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'panel:usuario_crear' %}">+ Nuevo usuario</a></div>
+<form class="mb-4 flex flex-wrap gap-2 text-sm"><input name="q" maxlength="100" value="{{ q }}" placeholder="Nombre, usuario o correo" class="rounded-lg border px-3 py-2">
+  <select name="rol" class="rounded-lg border px-3 py-2"><option value="">Todos los roles</option>{% for r in roles %}<option value="{{ r.codigo }}" {% if rol == r.codigo %}selected{% endif %}>{{ r }}</option>{% endfor %}</select><button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Filtrar</button></form>
+<div class="overflow-x-auto tarjeta"><table class="w-full text-left text-sm">
+<thead class="tabla-cab"><tr><th class="px-4 py-2">Usuario</th><th>Correo</th><th>Roles</th><th>Estado</th><th></th></tr></thead><tbody class="divide-y">
 {% for u in pagina %}<tr><td class="px-4 py-3"><b>{{ u.nombre_visible }}</b><br><span class="text-xs text-slate-400">@{{ u.username }}</span></td><td>{{ u.email }}</td>
 <td>{% for r in u.roles.all %}<span class="mr-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs">{{ r.codigo }}</span>{% endfor %}</td>
 <td>{% if u.is_active %}<span class="text-emerald-700">Activo</span>{% else %}<span class="text-red-700">Suspendido</span>{% endif %}</td>

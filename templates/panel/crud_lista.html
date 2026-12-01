@@ -1,9 +1,9 @@
 {% extends "panel/base_panel.html" %}
 {% block seccion %}
-<div class="mb-4 flex items-center justify-between"><h1 class="text-xl font-bold">{{ cfg.titulo }}</h1><a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'panel:crud_nuevo' clave %}">+ Nuevo</a></div>
-<div class="overflow-x-auto rounded-xl border bg-white"><table class="w-full text-left text-sm">
-<thead class="border-b bg-slate-50 text-xs uppercase text-slate-500"><tr>{% for e in etiquetas %}<th class="px-4 py-2">{{ e }}</th>{% endfor %}<th></th></tr></thead><tbody class="divide-y">
-{% for pk, valores in filas %}<tr class="hover:bg-slate-50">{% for v in valores %}<td class="px-4 py-2.5">{{ v }}</td>{% endfor %}
+<div class="mb-4 flex items-center justify-between"><h1 class="titulo-pagina mb-4">{{ cfg.titulo }}</h1><a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'panel:crud_nuevo' clave %}">+ Nuevo</a></div>
+<div class="overflow-x-auto tarjeta"><table class="w-full text-left text-sm">
+<thead class="tabla-cab"><tr>{% for e in etiquetas %}<th class="px-4 py-2">{{ e }}</th>{% endfor %}<th></th></tr></thead><tbody class="divide-y">
+{% for pk, valores in filas %}<tr class="hover:bg-arena">{% for v in valores %}<td class="px-4 py-2.5">{{ v }}</td>{% endfor %}
 <td class="space-x-2 whitespace-nowrap px-2 text-right"><a class="text-eco-700 underline" href="{% url 'panel:crud_editar' clave pk %}">Editar</a>
 <form class="inline" method="post" action="{% url 'panel:crud_borrar' clave pk %}" onsubmit="return confirm('¿Eliminar este registro?')">{% csrf_token %}<button class="text-red-600 hover:underline">Eliminar</button></form></td></tr>
 {% empty %}<tr><td colspan="{{ etiquetas|length|add:1 }}" class="px-4 py-8 text-center text-slate-500">Sin registros.</td></tr>{% endfor %}</tbody></table></div>

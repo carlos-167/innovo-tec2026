@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django import forms
@@ -61,6 +61,8 @@ class ProgramarForm(EstiloMixin, forms.Form):
         f = self.cleaned_data["fecha"]
         if f < date.today():
             raise forms.ValidationError("La fecha no puede ser pasada.")
+        if f > date.today() + timedelta(days=365):
+            raise forms.ValidationError("La fecha no puede ser más de un año en el futuro.")
         return f
 
 
@@ -77,3 +79,9 @@ class DisputaForm(EstiloMixin, forms.ModelForm):
     class Meta:
         model = Incidencia
         fields = ("tipo", "descripcion")
+
+    def clean_descripcion(self):
+        d = self.cleaned_data["descripcion"].strip()
+        if len(d) < 10:
+            raise forms.ValidationError("Describe el caso con al menos 10 caracteres.")
+        return d
