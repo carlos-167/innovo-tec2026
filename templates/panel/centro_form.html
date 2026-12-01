@@ -32,9 +32,9 @@
   var VISTAS = { 'Hidalgo': [[20.48, -98.86], 9], 'Ciudad de México': [[19.38, -99.14], 11] };
   var inicial = (lat.value && lng.value) ? [[+lat.value, +lng.value], 16] : (VISTAS[edo.value] || [[23.6, -102.5], 5]);
   var mapa = L.map('mapa-form').setView(inicial[0], inicial[1]);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(mapa);
   var marcador = null;
   function poner(la, lo, centrar) {

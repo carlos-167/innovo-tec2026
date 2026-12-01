@@ -19,6 +19,8 @@
   .leaflet-popup-content-wrapper { border-radius: 14px; font-family: var(--fuente); }
   .leaflet-popup-content { margin: 14px 16px; }
   html.oscuro .leaflet-popup-content-wrapper, html.oscuro .leaflet-popup-tip { background: rgb(var(--superficie)); color: rgb(var(--tinta)); }
+  .mapa-centros .leaflet-tile-pane { filter: saturate(.55) contrast(.95) brightness(1.03); }
+  html.oscuro .mapa-centros .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.35) brightness(.9) contrast(.9); }
   .aviso-vacio { position: absolute; inset: auto 1rem 1rem 1rem; z-index: 500; }
 </style>
 {% endblock %}
@@ -81,9 +83,9 @@
   var oscuro = document.documentElement.classList.contains('oscuro');
   var mapa = L.map('mapa', { zoomControl: false, scrollWheelZoom: true }).setView(VISTAS['Hidalgo'][0], VISTAS['Hidalgo'][1]);
   L.control.zoom({ position: 'bottomright' }).addTo(mapa);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (oscuro ? 'dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(mapa);
 
   function esc(t) { var d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; }
