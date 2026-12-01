@@ -2,7 +2,7 @@
 {% load eco %}
 {% block seccion %}
 <h1 class="mb-4 text-xl font-bold">Mi perfil</h1>
-<form method="post" class="max-w-2xl rounded-xl border bg-white p-6">{% csrf_token %}
+<form method="post" class="max-w-5xl rounded-xl border bg-white p-6">{% csrf_token %}
   {% include "partials/_form.html" %}
   <button class="mt-4 rounded-lg bg-eco-600 px-4 py-2 text-white hover:bg-eco-700">Guardar</button>
 </form>

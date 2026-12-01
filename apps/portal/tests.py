@@ -279,3 +279,26 @@ class Registro(TestCase):
     def test_login_con_correo(self):
         crear_usuario("ana", Rol.PARTICULAR)
         self.assertTrue(self.client.login(username="ana@t.test", password="Clave-Segura-123"))
+
+
+class Presentacion(Base):
+    """El diseño es intercambiable: nada de emojis y el editor llega a su sección."""
+
+    EMOJI = __import__("re").compile("[\U0001F000-\U0001FFFF\u2600-\u27BF]")
+
+    def test_paginas_sin_emojis_y_con_capa_de_tema(self):
+        self.client.login(username="adm", password="Clave-Segura-123")
+        urls = [reverse("panel:inicio"), reverse("panel:moderacion"), reverse("panel:empresas"), reverse("panel:usuarios"),
+                reverse("panel:crud_lista", args=["categorias"]), reverse("panel:finanzas"), reverse("cuentas:perfil")]
+        for url in urls:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+            html = r.content.decode()
+            self.assertIsNone(self.EMOJI.search(html), url)
+            self.assertIn("css/tema.css", html, url)
+
+    def test_editor_es_enviado_a_su_seccion(self):
+        crear_usuario("edi", Rol.EDITOR)
+        self.client.login(username="edi", password="Clave-Segura-123")
+        r = self.client.get(reverse("panel:inicio"))
+        self.assertRedirects(r, reverse("panel:crud_lista", args=["contenido"]), fetch_redirect_response=False)

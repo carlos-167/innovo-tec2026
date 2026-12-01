@@ -1,0 +1,13 @@
+{% load static %}{# Único punto donde se cargan estilos y la configuración de Tailwind. #}
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: { eco: {
+    50:  'rgb(var(--eco-50) / <alpha-value>)',
+    100: 'rgb(var(--eco-100) / <alpha-value>)',
+    600: 'rgb(var(--eco-600) / <alpha-value>)',
+    700: 'rgb(var(--eco-700) / <alpha-value>)',
+    800: 'rgb(var(--eco-800) / <alpha-value>)',
+    900: 'rgb(var(--eco-900) / <alpha-value>)'
+  } } } } }
+</script>
+<link rel="stylesheet" href="{% static 'css/tema.css' %}">

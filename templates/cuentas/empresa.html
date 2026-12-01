@@ -23,7 +23,7 @@
     </form>
     <div class="rounded-xl border bg-white p-5">
       <h2 class="mb-2 font-semibold">Documentos cargados</h2>
-      <ul class="space-y-1 text-sm">{% for d in empresa.documentos.all %}<li>📄 {{ d.tipo }} <span class="text-slate-400">· {{ d.subido|date:"d/m/Y" }}</span></li>{% empty %}<li class="text-slate-500">Aún no hay documentos.</li>{% endfor %}</ul>
+      <ul class="space-y-1 text-sm">{% for d in empresa.documentos.all %}<li>{{ d.tipo }} <span class="text-slate-400">· {{ d.subido|date:"d/m/Y" }}</span></li>{% empty %}<li class="text-slate-500">Aún no hay documentos.</li>{% endfor %}</ul>
     </div>
   </div>
 </div>

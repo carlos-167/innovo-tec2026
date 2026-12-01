@@ -56,10 +56,24 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 
+# Tema visual. Un diseño nuevo se instala en temas/<nombre>/{templates,static}
+# y se activa con TEMA=<nombre> en .env; sus archivos tienen prioridad sobre
+# los de templates/ y static/, así que basta con sobrescribir lo que cambie.
+# Ver DISENO.md.
+TEMA = os.getenv("TEMA", "").strip()
+_DIR_TEMA = BASE_DIR / "temas" / TEMA if TEMA else None
+if TEMA and not (_DIR_TEMA and _DIR_TEMA.is_dir()):
+    raise ImproperlyConfigured(f"TEMA='{TEMA}' no existe: falta la carpeta temas/{TEMA}/")
+_DIRS_PLANTILLAS = [BASE_DIR / "templates"]
+_DIRS_ESTATICOS = [BASE_DIR / "static"]
+if _DIR_TEMA:
+    _DIRS_PLANTILLAS.insert(0, _DIR_TEMA / "templates")
+    _DIRS_ESTATICOS.insert(0, _DIR_TEMA / "static")
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "templates"],
+        "DIRS": _DIRS_PLANTILLAS,
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -112,7 +126,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
+STATICFILES_DIRS = [d for d in _DIRS_ESTATICOS if d.exists()]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATIC_ROOT.mkdir(exist_ok=True)
 STORAGES = {

@@ -51,6 +51,14 @@ facturas y tarifas · R09 contenido.
 `/api/v1/` (Django REST Framework, autenticación por token). Endpoints, convenciones y flujo en [`API.md`](API.md).
 Tras instalar dependencias corre `manage.py migrate` una vez para crear la tabla de tokens.
 
+## Diseño intercambiable
+
+La presentación está aislada de la lógica. Para instalar un diseño nuevo se
+crea `temas/<nombre>/{templates,static}` y se activa con `TEMA=<nombre>` en
+`.env`; solo hay que incluir lo que cambie. Colores, tipografía y anchos viven
+en `static/css/tema.css`. Guía completa y contrato de plantillas en
+[DISENO.md](DISENO.md).
+
 ## Pruebas
 
 ```powershell

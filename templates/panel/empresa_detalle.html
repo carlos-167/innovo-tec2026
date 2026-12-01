@@ -9,7 +9,7 @@
     <h3 class="mb-1 mt-4 font-semibold">Miembros</h3><ul>{% for m in emp.miembros.all %}<li>{{ m.usuario.nombre_visible }} · {{ m.usuario.email }}{% if m.es_propietario %} (propietario){% endif %}</li>{% endfor %}</ul></div>
   <div class="space-y-4">
     <div class="rounded-xl border bg-white p-5 text-sm"><h2 class="mb-2 font-semibold">Documentos de verificación</h2>
-      <ul class="space-y-1">{% for d in emp.documentos.all %}<li>📄 <a class="text-eco-700 underline" href="{{ d.archivo.url }}" target="_blank">{{ d.tipo }}</a> <span class="text-slate-400">{{ d.subido|date:"d/m/Y" }}</span></li>{% empty %}<li class="text-slate-500">Sin documentos.</li>{% endfor %}</ul></div>
+      <ul class="space-y-1">{% for d in emp.documentos.all %}<li><a class="text-eco-700 underline" href="{{ d.archivo.url }}" target="_blank">{{ d.tipo }}</a> <span class="text-slate-400">{{ d.subido|date:"d/m/Y" }}</span></li>{% empty %}<li class="text-slate-500">Sin documentos.</li>{% endfor %}</ul></div>
     <form method="post" action="{% url 'panel:verificar_empresa' emp.pk %}" class="rounded-xl border bg-white p-5 text-sm">{% csrf_token %}
       <input type="hidden" name="next" value="{% url 'panel:empresa_detalle' emp.pk %}">
       <h2 class="mb-2 font-semibold">Decisión</h2>
