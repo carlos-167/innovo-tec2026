@@ -11,5 +11,6 @@ urlpatterns = [
     path("mi/publicaciones/<int:pk>/editar/", views.publicacion_editar, name="publicacion_editar"),
     path("mi/publicaciones/<int:pk>/accion/", views.publicacion_accion, name="publicacion_accion"),
     path("mi/historial/", views.historial, name="historial"),
+    path("mi/historial/analisis/", views.historial_analisis, name="historial_analisis"),
     path("mi/operaciones/<int:pk>/", views.operacion_detalle, name="operacion_detalle"),
 ]

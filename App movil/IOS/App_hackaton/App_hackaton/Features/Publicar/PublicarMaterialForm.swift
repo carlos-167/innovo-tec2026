@@ -3,9 +3,11 @@
 //  EcoCircular
 //
 //  Formulario guiado. "Enviar a revisión" la manda a moderación;
-//  "Guardar borrador" la conserva sin enviar (mismo flujo que la PWA).
+//  "Guardar borrador" la conserva sin enviar.
+//  Con una foto (cámara o galería) la IA reconoce el material y llena el formulario.
 //
 
+import PhotosUI
 import SwiftUI
 
 struct PublicarMaterialForm: View {
@@ -16,6 +18,13 @@ struct PublicarMaterialForm: View {
     @State private var enviando = false
     @State private var intentoEnviar = false
     @State private var error: String?
+
+    // Foto y detección con IA
+    @State private var seleccionGaleria: PhotosPickerItem?
+    @State private var mostrandoCamara = false
+    @State private var detectando = false
+    @State private var deteccion: DeteccionMaterial?
+    @State private var avisoIA: String?
 
     private var errores: [String] { borrador.validar() }
 
@@ -33,6 +42,8 @@ struct PublicarMaterialForm: View {
     var body: some View {
         NavigationStack {
             Form {
+                seccionFoto
+
                 Section("Qué ofreces") {
                     Picker("Material", selection: $borrador.materialId) {
                         Text("Elige…").tag(Int?.none)
@@ -119,9 +130,138 @@ struct PublicarMaterialForm: View {
                     }
                 }
             }
+            .onChange(of: seleccionGaleria) { _, item in
+                guard let item else { return }
+                Task {
+                    if let datos = try? await item.loadTransferable(type: Data.self), let imagen = UIImage(data: datos) {
+                        procesar(imagen)
+                    } else {
+                        avisoIA = "No se pudo abrir esa imagen."
+                    }
+                    seleccionGaleria = nil
+                }
+            }
+            .fullScreenCover(isPresented: $mostrandoCamara) {
+                CamaraView(alTomar: { procesar($0) }, alCerrar: { mostrandoCamara = false })
+                    .ignoresSafeArea()
+            }
             .alertaError($error)
-            .interactiveDismissDisabled(enviando)
+            .interactiveDismissDisabled(enviando || detectando)
         }
+    }
+
+    // MARK: - Foto + IA
+
+    @ViewBuilder
+    private var seccionFoto: some View {
+        Section {
+            if let foto = borrador.foto, let imagen = UIImage(data: foto) {
+                Image(uiImage: imagen)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(height: 190)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .overlay(alignment: .topTrailing) {
+                        Button("Quitar foto", systemImage: "xmark.circle.fill") {
+                            borrador.foto = nil
+                            deteccion = nil
+                            avisoIA = nil
+                        }
+                        .labelStyle(.iconOnly)
+                        .font(.title2)
+                        .foregroundStyle(.white, .black.opacity(0.45))
+                        .padding(8)
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+            }
+
+            HStack(spacing: 10) {
+                if CamaraView.disponible {
+                    Button("Tomar foto", systemImage: "camera") { mostrandoCamara = true }
+                        .frame(maxWidth: .infinity)
+                }
+                PhotosPicker(selection: $seleccionGaleria, matching: .images) {
+                    Label("Galería", systemImage: "photo.on.rectangle")
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .buttonStyle(.bordered)
+            .disabled(detectando)
+
+            if detectando {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("La IA está reconociendo el material…")
+                        .foregroundStyle(.secondary)
+                }
+            } else if let deteccion {
+                resultadoIA(deteccion)
+            } else if let avisoIA {
+                Label(avisoIA, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .font(.subheadline)
+            }
+        } header: {
+            Text("Foto del material")
+        } footer: {
+            Text("Toma o elige una foto y la IA elegirá el material y su categoría, y sugerirá título y descripción. Revisa los datos antes de enviar.")
+        }
+    }
+
+    @ViewBuilder
+    private func resultadoIA(_ d: DeteccionMaterial) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if d.materialId != nil {
+                Label {
+                    Text("\(d.material) · \(d.categoria)").fontWeight(.semibold)
+                } icon: {
+                    Image(systemName: "sparkles").foregroundStyle(Color.ecoVerde)
+                }
+                Text("Confianza \(d.confianza.etiqueta)").font(.caption).foregroundStyle(.secondary)
+            } else {
+                Label("No encontré un material del catálogo que coincida"
+                      + (d.categoriaSugerida.isEmpty ? "." : " (parece \(d.categoriaSugerida))."),
+                      systemImage: "questionmark.circle")
+                    .foregroundStyle(.orange)
+                Text("Elige el material manualmente.").font(.caption).foregroundStyle(.secondary)
+            }
+            if !d.queSeVe.isEmpty {
+                Text(d.queSeVe).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func procesar(_ imagen: UIImage) {
+        guard let jpeg = imagen.jpegParaSubir() else {
+            avisoIA = "No se pudo preparar la foto."
+            return
+        }
+        borrador.foto = jpeg
+        deteccion = nil
+        avisoIA = nil
+        detectando = true
+        Task {
+            defer { detectando = false }
+            do {
+                let d = try await store.detectarMaterial(foto: jpeg)
+                aplicar(d)
+                deteccion = d
+            } catch {
+                avisoIA = "\(error.localizedDescription) Puedes llenar el formulario manualmente; la foto se conserva."
+            }
+        }
+    }
+
+    /// Llena el formulario sin pisar lo que el usuario ya escribió.
+    private func aplicar(_ d: DeteccionMaterial) {
+        if let id = d.materialId, store.materiales.contains(where: { $0.id == id }) {
+            borrador.materialId = id
+            if let unidad = d.unidad { borrador.unidad = unidad }
+        }
+        if borrador.titulo.trimmingCharacters(in: .whitespaces).isEmpty { borrador.titulo = d.titulo }
+        if borrador.descripcion.trimmingCharacters(in: .whitespaces).isEmpty { borrador.descripcion = d.descripcion }
+        if let estado = d.estadoFisico { borrador.estadoFisico = estado }
     }
 
     private func guardar(enviar: Bool) {

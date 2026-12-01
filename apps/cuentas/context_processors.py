@@ -1,7 +1,9 @@
 def contexto_global(request):
     user = getattr(request, "user", None)
-    ctx = {"es_personal_admin": False, "empresas_usuario": []}
+    ctx = {"es_personal_admin": False, "empresas_usuario": [], "pref_color": "bosque", "pref_modo": "claro"}
     if user is not None and user.is_authenticated:
         ctx["es_personal_admin"] = user.es_personal_admin
         ctx["empresas_usuario"] = list(user.empresas_activas())
+        ctx["pref_color"] = getattr(user, "color_interfaz", "bosque") or "bosque"
+        ctx["pref_modo"] = getattr(user, "modo_interfaz", "claro") or "claro"
     return ctx

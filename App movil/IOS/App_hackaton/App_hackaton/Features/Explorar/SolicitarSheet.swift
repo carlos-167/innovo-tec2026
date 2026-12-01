@@ -216,7 +216,3 @@ struct EstimacionSection: View {
     }
 }
 
-#Preview {
-    SolicitarSheet(publicacion: MockData.publicaciones[4])
-        .environment(AppStore.preview(como: MockData.comprador))
-}

@@ -193,11 +193,3 @@ struct AprovechamientoSheet: View {
     }
 }
 
-#Preview {
-    var operacion = MockData.operaciones[0]
-    operacion.estado = .aceptada
-    operacion.cantidadEntregada = nil
-    operacion.cantidadAceptada = nil
-    return ConfirmarEntregaSheet(operacion: operacion)
-        .environment(AppStore.preview(como: MockData.comprador))
-}

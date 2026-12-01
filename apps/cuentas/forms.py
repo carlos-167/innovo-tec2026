@@ -92,6 +92,16 @@ class PerfilForm(EstiloMixin, forms.ModelForm):
         fields = ("first_name", "last_name", "email", "telefono")
 
 
+class PreferenciasForm(forms.ModelForm):
+    """Apariencia de la web: color de acento y modo claro / oscuro / sistema."""
+
+    class Meta:
+        model = Usuario
+        fields = ("color_interfaz", "modo_interfaz")
+        widgets = {"color_interfaz": forms.RadioSelect(attrs={"class": "sr-only"}),
+                   "modo_interfaz": forms.RadioSelect(attrs={"class": "sr-only"})}
+
+
 class EmpresaForm(EstiloMixin, forms.ModelForm):
     class Meta:
         model = Empresa

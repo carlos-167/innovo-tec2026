@@ -147,6 +147,6 @@ nonisolated enum ReglasOperacion {
             if acciones.contains("en_transito") { pasos.append(.enTransito) }
             return pasos
         }
-        operacion.estado.siguientes.filter { $0 != .entregada && $0 != .cancelada }
+        return operacion.estado.siguientes.filter { $0 != .entregada && $0 != .cancelada }
     }
 }

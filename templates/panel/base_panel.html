@@ -27,6 +27,8 @@
 <a class="enlace-menu {% if ruta == 'usuarios' or ruta == 'usuario_editar' %}activo{% endif %}" href="{% url 'panel:usuarios' %}">Usuarios y roles</a>
 <a class="enlace-menu {% if ruta == 'bitacora' %}activo{% endif %}" href="{% url 'panel:bitacora' %}">Bitácora</a>
 {% endif %}
+<p class="lateral-grupo">Mi cuenta</p>
+<a class="enlace-menu {% if ruta == 'perfil' %}activo{% endif %}" href="{% url 'cuentas:perfil' %}">Configuración</a>
 {% endwith %}
 {% endblock %}
 {% block content %}{% block seccion %}{% endblock %}{% endblock %}

@@ -1,0 +1,14 @@
+<script>
+/* Aplica color y modo (claro / oscuro / sistema) antes de pintar, para evitar parpadeos. */
+(function () {
+  var h = document.documentElement, oscuro = window.matchMedia('(prefers-color-scheme: dark)');
+  window.ecoAplicarTema = function (color, modo) {
+    if (color) h.setAttribute('data-color', color);
+    if (modo) h.setAttribute('data-modo', modo);
+    var m = h.getAttribute('data-modo');
+    h.classList.toggle('oscuro', m === 'oscuro' || (m === 'sistema' && oscuro.matches));
+  };
+  window.ecoAplicarTema();
+  oscuro.addEventListener('change', function () { window.ecoAplicarTema(); });
+})();
+</script>

@@ -2,7 +2,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.alimentos.models import PublicacionAlimento
@@ -371,3 +371,91 @@ class Validaciones(Base):
         r = self.client.post(reverse("panel:verificar_empresa", args=[e.pk]), {"estado": "aprobada", "next": "https://evil.example/x"})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(r["Location"], reverse("panel:empresas"))
+
+
+class PanelEmpresaEIA(Base):
+    """Tablero principal, historial con analista IA, detección por foto y apariencia."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="gen", password="Clave-Segura-123")
+
+    def test_tablero_muestra_indicadores_y_lo_vendido(self):
+        self.operacion_completa()
+        r = self.client.get(reverse("portal:mis_publicaciones"))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context["kpi_kg"], Decimal("950"))
+        self.assertEqual(r.context["kpi_vendido"], Decimal("4750.00"))
+        self.assertEqual(len(r.context["ventas_mes"]), 6)
+        self.assertContains(r, "Actividad reciente")
+
+    def test_historial_resume_cantidades_por_material(self):
+        self.operacion_completa()
+        r = self.client.get(reverse("portal:historial"))
+        self.assertEqual(r.status_code, 200)
+        fila = r.context["resumen"]["materiales_vendidos"][0]
+        self.assertEqual((fila["material"], fila["cantidad"], fila["unidad"]), ("PET", Decimal("950"), "kg"))
+
+    @override_settings(GROQ_API_KEY="")
+    def test_analista_sin_clave_responde_error_claro(self):
+        r = self.client.post(reverse("portal:historial_analisis"))
+        self.assertEqual(r.status_code, 503)
+        self.assertIn("GROQ_API_KEY", r.json()["error"])
+
+    @override_settings(GROQ_API_KEY="prueba")
+    def test_analista_devuelve_json_limpio(self):
+        from unittest import mock
+        from apps.portal import ia
+        respuesta = '{"resumen": "Vendiste PET.", "cantidades": [{"material": "PET", "cantidad": "950 kg", "detalle": "1 op"}], "hallazgos": ["x"], "recomendaciones": ["y"], "extra": 1}'
+        with mock.patch.object(ia, "_llamar", return_value=respuesta) as llamada:
+            r = self.client.post(reverse("portal:historial_analisis"))
+        self.assertEqual(r.status_code, 200)
+        d = r.json()
+        self.assertEqual(d["cantidades"][0]["material"], "PET")
+        self.assertNotIn("extra", d)
+        self.assertIn("PET", llamada.call_args[0][0][1]["content"])  # los datos viajan a la IA
+
+    @override_settings(GROQ_API_KEY="prueba")
+    def test_foto_sugiere_material_del_catalogo(self):
+        import io
+        from unittest import mock
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.portal import ia
+        buf = io.BytesIO(); Image.new("RGB", (50, 50), "white").save(buf, "PNG")
+        foto = SimpleUploadedFile("pet.png", buf.getvalue(), content_type="image/png")
+        respuesta = f'Aquí va: {{"material_id": {self.pet.pk}, "confianza": "alta", "titulo": "Botellas PET", "estado_fisico": "empacado"}}'
+        with mock.patch.object(ia, "_llamar", return_value=respuesta):
+            r = self.client.post(reverse("api:detectar_material"), {"foto": foto})
+        self.assertEqual(r.status_code, 200)
+        d = r.json()
+        self.assertEqual((d["material_id"], d["material"], d["estado_fisico"]), (self.pet.pk, "PET", "empacado"))
+
+    @override_settings(GROQ_API_KEY="prueba")
+    def test_foto_con_material_inexistente_no_se_acepta(self):
+        from unittest import mock
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.portal import ia
+        import io
+        from PIL import Image
+        buf = io.BytesIO(); Image.new("RGB", (20, 20)).save(buf, "JPEG")
+        with mock.patch.object(ia, "_llamar", return_value='{"material_id": 999999, "categoria_sugerida": "Vidrio"}'):
+            d = self.client.post(reverse("api:detectar_material"), {"foto": SimpleUploadedFile("x.jpg", buf.getvalue())}).json()
+        self.assertIsNone(d["material_id"])
+        self.assertEqual(d["categoria_sugerida"], "Vidrio")
+
+    def test_configuracion_guarda_color_y_modo_oscuro(self):
+        r = self.client.post(reverse("cuentas:perfil"), {"seccion": "apariencia", "color_interfaz": "oceano", "modo_interfaz": "oscuro"})
+        self.assertEqual(r.status_code, 302)
+        self.gen.refresh_from_db()
+        self.assertEqual((self.gen.color_interfaz, self.gen.modo_interfaz), ("oceano", "oscuro"))
+        html = self.client.get(reverse("portal:mis_publicaciones")).content.decode()
+        self.assertIn('data-color="oceano"', html)
+        self.assertIn('data-modo="oscuro"', html)
+
+    def test_notificaciones_api_con_datos_reales(self):
+        self.solicitar(self.c1, "100", self.emp_c1)
+        r = self.client.get(reverse("api:notificaciones"))
+        self.assertEqual(r.status_code, 200)
+        tipos = [n["tipo"] for n in r.json()]
+        self.assertIn("nueva_solicitud", tipos)

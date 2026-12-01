@@ -7,7 +7,7 @@ from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import DocumentoEmpresaForm, EmpresaForm, PerfilForm, RegistroEmpresaForm
+from .forms import DocumentoEmpresaForm, EmpresaForm, PerfilForm, PreferenciasForm, RegistroEmpresaForm
 from .models import Empresa
 
 
@@ -45,12 +45,20 @@ def registro(request, tipo="empresa"):
 
 @login_required
 def perfil(request):
-    form = PerfilForm(request.POST or None, instance=request.user)
-    if request.method == "POST" and form.is_valid():
+    """Configuración: apariencia de la web, datos del perfil y empresas."""
+    seccion = request.POST.get("seccion", "perfil") if request.method == "POST" else ""
+    form = PerfilForm(request.POST if seccion == "perfil" else None, instance=request.user)
+    pref = PreferenciasForm(request.POST if seccion == "apariencia" else None, instance=request.user)
+    if seccion == "perfil" and form.is_valid():
         form.save()
         messages.success(request, "Perfil actualizado.")
         return redirect("cuentas:perfil")
-    return render(request, "cuentas/perfil.html", {"form": form})
+    if seccion == "apariencia" and pref.is_valid():
+        pref.save()
+        messages.success(request, "Apariencia guardada.")
+        return redirect("cuentas:perfil")
+    base = "panel/base_panel.html" if request.user.es_personal_admin else "portal/base_cuenta.html"
+    return render(request, "cuentas/perfil.html", {"form": form, "pref": pref, "base_plantilla": base})
 
 
 @login_required

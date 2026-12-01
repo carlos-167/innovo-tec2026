@@ -155,8 +155,10 @@ nonisolated struct NuevaPublicacion: Hashable, Sendable {
     var precioUnitario: Decimal = 0
     var recoleccion: Publicacion.Recoleccion = .comprador
     var frecuencia: Publicacion.Frecuencia = .unica
-    var estadoEntidad = "Hidalgo"
+    var estadoEntidad = ""
     var municipio = ""
+    /// Foto en JPEG (ya reducida). Se sube con la publicación y sirve para la detección con IA.
+    var foto: Data?
 
     /// Mismas reglas que el formulario y `Publicacion.clean()` de Django.
     func validar() -> [String] {

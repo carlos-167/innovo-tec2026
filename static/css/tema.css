@@ -21,6 +21,7 @@
   --naranja: 242 106 56;   /* acento cálido */
   --linea: 240 230 214;    /* bordes y divisores */
   --tinta: 31 46 40;       /* texto principal */
+  --superficie: 255 255 255; /* tarjetas, tablas y campos enfocados */
 
   --fuente: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ancho-contenido: 2200px;
@@ -45,7 +46,7 @@ body {
 @media (min-width: 1024px) { .contenedor { padding-inline: 2rem; } }
 
 .tarjeta {
-  background: #fff;
+  background: rgb(var(--superficie));
   border-radius: 1rem;
   box-shadow: 0 1px 2px rgb(38 59 51 / .05), 0 4px 14px rgb(38 59 51 / .05);
 }
@@ -149,7 +150,7 @@ main input:focus, main select:focus, main textarea:focus {
   outline: none;
   border-color: rgb(var(--eco-600) / .55);
   box-shadow: 0 0 0 3px rgb(var(--eco-600) / .12);
-  background-color: #fff;
+  background-color: rgb(var(--superficie));
 }
 main input[type=checkbox], main input[type=radio] { accent-color: rgb(var(--eco-600)); }
 button, a[class*="bg-eco-600"] { transition: background .15s, box-shadow .15s; }
@@ -166,7 +167,7 @@ a[class*="bg-eco-600"], button[class*="bg-eco-600"] { border-radius: .65rem; fon
 /* ---------- paginación ---------- */
 .pag-btn {
   display: inline-flex; min-width: 2rem; height: 2rem; align-items: center; justify-content: center;
-  border-radius: .5rem; background: #fff; padding-inline: .6rem; font-size: .8rem; font-weight: 700;
+  border-radius: .5rem; background: rgb(var(--superficie)); padding-inline: .6rem; font-size: .8rem; font-weight: 700;
 }
 .pag-btn:hover { background: rgb(var(--arena)); }
 .pag-btn.activo { background: rgb(var(--bosque)); color: #fff; }
@@ -201,3 +202,71 @@ main .text-\[11px\], main .text-\[10px\] { font-size: .75rem; }
 .kpi-etiqueta, .eyebrow, .tabla-cab th { font-size: .74rem; }
 .kpi-nota { font-size: .8rem; }
 .enlace-menu { font-size: .92rem; padding-block: .7rem; }
+
+
+/* =====================================================================
+   Apariencia elegida por cada usuario en Configuración.
+   <html data-color="..."> cambia el color de acento; la clase .oscuro
+   (la pone partials/_apariencia.html) activa el modo oscuro.
+   ===================================================================== */
+html[data-color="oceano"] {
+  --eco-50: 236 244 252; --eco-100: 199 222 245; --eco-600: 30 64 105; --eco-700: 24 52 86; --eco-800: 19 42 70; --eco-900: 14 31 52;
+  --bosque: 30 58 92; --bosque-oscuro: 22 44 72; --menta: 147 197 253;
+}
+html[data-color="ciruela"] {
+  --eco-50: 248 240 250; --eco-100: 233 213 240; --eco-600: 88 44 102; --eco-700: 72 35 84; --eco-800: 58 28 68; --eco-900: 44 21 52;
+  --bosque: 80 40 94; --bosque-oscuro: 62 30 74; --menta: 233 180 250;
+}
+html[data-color="terracota"] {
+  --eco-50: 253 242 236; --eco-100: 250 214 196; --eco-600: 154 66 38; --eco-700: 128 54 31; --eco-800: 104 44 25; --eco-900: 80 34 19;
+  --bosque: 120 50 30; --bosque-oscuro: 96 40 24; --menta: 253 186 140;
+}
+html[data-color="grafito"] {
+  --eco-50: 243 244 246; --eco-100: 222 226 232; --eco-600: 55 65 81; --eco-700: 45 53 66; --eco-800: 36 42 53; --eco-900: 25 30 38;
+  --bosque: 40 46 56; --bosque-oscuro: 30 35 43; --menta: 203 213 225;
+}
+
+/* ---------- modo oscuro ---------- */
+html.oscuro {
+  color-scheme: dark;
+  --crema: 16 21 19;
+  --arena: 33 41 37;
+  --linea: 46 56 51;
+  --tinta: 231 236 233;
+  --superficie: 24 30 27;
+  --eco-50: 30 40 35;
+  --eco-100: 40 56 48;
+}
+html.oscuro .lateral { background: rgb(var(--bosque-oscuro)); }
+html.oscuro .tarjeta { box-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 14px rgb(0 0 0 / .25); }
+html.oscuro .bg-white { background-color: rgb(var(--superficie)); }
+html.oscuro .bg-slate-50, html.oscuro .bg-slate-100, html.oscuro .bg-gray-50, html.oscuro .bg-gray-100 { background-color: rgb(var(--arena)); }
+html.oscuro .text-slate-900, html.oscuro .text-slate-800, html.oscuro .text-slate-700, html.oscuro .text-gray-900, html.oscuro .text-gray-700 { color: rgb(var(--tinta)); }
+html.oscuro .text-slate-600, html.oscuro .text-slate-500, html.oscuro .text-gray-600, html.oscuro .text-gray-500 { color: rgb(var(--tinta) / .65); }
+html.oscuro .text-slate-400, html.oscuro .text-gray-400 { color: rgb(var(--tinta) / .5); }
+html.oscuro .text-eco-600, html.oscuro .text-eco-700, html.oscuro .text-eco-800, html.oscuro .eyebrow { color: rgb(var(--menta)); }
+html.oscuro .kpi-icono { color: rgb(var(--menta)); }
+html.oscuro .bg-red-50 { background-color: rgb(127 29 29 / .25); }
+html.oscuro .text-red-700, html.oscuro .text-red-600, html.oscuro .text-red-800 { color: rgb(252 165 165); }
+html.oscuro .border-red-200 { border-color: rgb(127 29 29 / .6); }
+html.oscuro [class*="bg-emerald-100"], html.oscuro [class*="bg-amber-100"], html.oscuro [class*="bg-sky-100"],
+html.oscuro [class*="bg-red-100"], html.oscuro [class*="bg-slate-100"] { filter: saturate(.85) brightness(.92); }
+html.oscuro .chip.activo, html.oscuro .pag-btn.activo { background: rgb(var(--eco-600)); }
+
+/* ---------- piezas del panel principal y del analista IA ---------- */
+.barra-mes { background: rgb(var(--eco-600)); border-radius: .4rem .4rem 0 0; min-height: 2px; transition: height .3s; }
+html.oscuro .barra-mes { background: rgb(var(--menta)); }
+.muestra-color { width: 2.5rem; height: 2.5rem; border-radius: 9999px; border: 3px solid transparent; }
+.opcion-apariencia input:checked + span { outline: 2px solid rgb(var(--eco-600)); outline-offset: 2px; }
+html.oscuro .opcion-apariencia input:checked + span { outline-color: rgb(var(--menta)); }
+.ia-cargando { display: inline-block; width: 1rem; height: 1rem; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: ia-giro .8s linear infinite; }
+@keyframes ia-giro { to { transform: rotate(360deg); } }
+.muestra-bosque { background: rgb(38 59 51); }
+.muestra-oceano { background: rgb(30 64 105); }
+.muestra-ciruela { background: rgb(88 44 102); }
+.muestra-terracota { background: rgb(154 66 38); }
+.muestra-grafito { background: rgb(55 65 81); }
+.muestra-modo { display: block; width: 100%; height: 4.5rem; border-radius: .75rem; border: 1px solid rgb(var(--linea)); overflow: hidden; }
+.muestra-modo.claro { background: linear-gradient(90deg, rgb(var(--bosque)) 0 22%, rgb(255 249 237) 22%); }
+.muestra-modo.oscuro { background: linear-gradient(90deg, rgb(var(--bosque-oscuro)) 0 22%, rgb(16 21 19) 22%); }
+.muestra-modo.sistema { background: linear-gradient(90deg, rgb(var(--bosque)) 0 22%, rgb(255 249 237) 22% 61%, rgb(16 21 19) 61%); }

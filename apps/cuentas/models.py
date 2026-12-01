@@ -45,6 +45,12 @@ class Usuario(AbstractUser):
     contacto_verificado = models.BooleanField(default=False)
     suspendido_motivo = models.CharField(max_length=250, blank=True)
 
+    # Apariencia de la web (Configuración). Los colores viven en static/css/tema.css.
+    COLORES_INTERFAZ = [("bosque", "Bosque"), ("oceano", "Océano"), ("ciruela", "Ciruela"), ("terracota", "Terracota"), ("grafito", "Grafito")]
+    MODOS_INTERFAZ = [("claro", "Claro"), ("oscuro", "Oscuro"), ("sistema", "Igual que el sistema")]
+    color_interfaz = models.CharField("color de la interfaz", max_length=12, choices=COLORES_INTERFAZ, default="bosque")
+    modo_interfaz = models.CharField("modo", max_length=8, choices=MODOS_INTERFAZ, default="claro")
+
     REQUIRED_FIELDS = ["email"]
 
     # --- helpers de permisos ---

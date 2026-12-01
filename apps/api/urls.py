@@ -22,5 +22,7 @@ urlpatterns = [
     path("yo/", views.YoView.as_view(), name="yo"),
     path("catalogo/", views.CatalogoView.as_view(), name="catalogo"),
     path("estadisticas/", views.EstadisticasView.as_view(), name="estadisticas"),
+    path("notificaciones/", views.NotificacionesView.as_view(), name="notificaciones"),
+    path("ia/detectar-material/", views.DetectarMaterialView.as_view(), name="detectar_material"),
     path("", include(router.urls)),
 ]

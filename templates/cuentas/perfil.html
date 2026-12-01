@@ -1,18 +1,69 @@
-{% extends "portal/base_cuenta.html" %}
+{% extends base_plantilla|default:"portal/base_cuenta.html" %}
 {% load eco %}
+{% block title %}Configuración · EcoCircular{% endblock %}
 {% block seccion %}
-<h1 class="titulo-pagina mb-4">Mi perfil</h1>
-<form method="post" class="max-w-7xl tarjeta p-6">{% csrf_token %}
-  {% include "partials/_form.html" %}
-  <button class="mt-4 rounded-lg bg-eco-600 px-4 py-2 text-white hover:bg-eco-700">Guardar</button>
+<div class="mb-6">
+  <p class="eyebrow">Configuración</p>
+  <h1 class="titulo-pagina">Mi cuenta y la aplicación</h1>
+  <p class="subtitulo mt-1">Cambia el color de la interfaz, activa el modo oscuro y actualiza tus datos.</p>
+</div>
+
+<form method="post" class="tarjeta mb-6 p-6" id="form-apariencia">{% csrf_token %}
+  <input type="hidden" name="seccion" value="apariencia">
+  <h2 class="text-lg font-extrabold">Apariencia</h2>
+  <p class="subtitulo mb-5">Se aplica en toda la web y se guarda en tu cuenta, así que la verás igual en cualquier computadora.</p>
+
+  <p class="kpi-etiqueta mb-3">Color de la interfaz</p>
+  <div class="mb-6 flex flex-wrap gap-5">
+    {% for r in pref.color_interfaz %}
+    <label class="opcion-apariencia flex cursor-pointer flex-col items-center gap-2 text-sm font-semibold">
+      {{ r.tag }}<span class="muestra-color muestra-{{ r.data.value }}"></span>{{ r.choice_label }}
+    </label>
+    {% endfor %}
+  </div>
+
+  <p class="kpi-etiqueta mb-3">Modo</p>
+  <div class="mb-6 grid max-w-2xl gap-4 sm:grid-cols-3">
+    {% for r in pref.modo_interfaz %}
+    <label class="opcion-apariencia block cursor-pointer text-sm font-semibold">
+      {{ r.tag }}<span class="muestra-modo {{ r.data.value }}"></span><span class="mt-2 block">{{ r.choice_label }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  {% for e in pref.non_field_errors %}<p class="mb-3 text-sm text-red-600">{{ e }}</p>{% endfor %}
+  <button class="rounded-lg bg-eco-600 px-4 py-2 text-white hover:bg-eco-700">Guardar apariencia</button>
+  <span class="ml-3 text-xs text-slate-500">Vista previa al instante; pulsa Guardar para conservarla.</span>
 </form>
-<h2 class="mb-2 mt-8 text-lg font-semibold">Mis empresas</h2>
-<ul class="space-y-2">
-  {% for e in empresas_usuario %}
-  <li class="flex items-center justify-between rounded-lg border bg-white p-3">
-    <span>{{ e.nombre }} <span class="ml-2">{% badge e.estado_verificacion e.get_estado_verificacion_display %}</span></span>
-    <a class="text-sm text-eco-700 underline" href="{% url 'cuentas:empresa' e.pk %}">Administrar</a>
-  </li>
-  {% empty %}<li class="text-sm text-slate-500">No perteneces a ninguna empresa. <a class="text-eco-700 underline" href="{% url 'cuentas:registro_empresa' %}">Registrar una</a>.</li>{% endfor %}
-</ul>
+
+<form method="post" class="tarjeta mb-6 p-6">{% csrf_token %}
+  <input type="hidden" name="seccion" value="perfil">
+  <h2 class="mb-4 text-lg font-extrabold">Mi perfil</h2>
+  <p class="mb-4 text-sm text-slate-500">Usuario para iniciar sesión: <b>{{ user.username }}</b></p>
+  {% include "partials/_form.html" %}
+  <button class="mt-4 rounded-lg bg-eco-600 px-4 py-2 text-white hover:bg-eco-700">Guardar perfil</button>
+</form>
+
+{% if not es_personal_admin %}
+<section class="tarjeta p-6">
+  <h2 class="mb-3 text-lg font-extrabold">Mis empresas</h2>
+  <ul class="divide-y">
+    {% for e in empresas_usuario %}
+    <li class="flex items-center justify-between py-3">
+      <span class="font-semibold">{{ e.nombre }} <span class="ml-2">{% badge e.estado_verificacion e.get_estado_verificacion_display %}</span></span>
+      <a class="text-sm font-semibold text-eco-700 hover:underline" href="{% url 'cuentas:empresa' e.pk %}">Administrar</a>
+    </li>
+    {% empty %}<li class="py-3 text-sm text-slate-500">No perteneces a ninguna empresa. <a class="text-eco-700 underline" href="{% url 'cuentas:registro_empresa' %}">Registrar una</a>.</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<script>
+(function () {
+  var f = document.getElementById('form-apariencia');
+  f.addEventListener('change', function (e) {
+    if (e.target.name === 'color_interfaz') window.ecoAplicarTema(e.target.value, null);
+    if (e.target.name === 'modo_interfaz') window.ecoAplicarTema(null, e.target.value);
+  });
+})();
+</script>
 {% endblock %}

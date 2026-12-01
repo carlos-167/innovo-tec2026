@@ -20,6 +20,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
@@ -31,7 +32,7 @@ from apps.cuentas.models import Usuario
 from apps.estadisticas.servicios import _suma_kg
 from apps.marketplace.models import Favorito, HistorialPublicacion, Publicacion, Solicitud
 from apps.operaciones import services as ops
-from apps.operaciones.models import Comision, Operacion
+from apps.operaciones.models import Comision, HistorialOperacion, Operacion
 from apps.operaciones.services import ErrorNegocio
 
 from . import permisos
@@ -71,7 +72,7 @@ class LoginView(APIView):
         contrasena = request.data.get("contrasena") or request.data.get("password") or ""
         user = authenticate(request, username=usuario, password=contrasena)
         if user is None:
-            return Response({"detalle": "Correo o contraseña incorrectos."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detalle": "Usuario o contraseña incorrectos."}, status=status.HTTP_400_BAD_REQUEST)
         token, _ = Token.objects.get_or_create(user=user)
         return Response({"token": token.key, "usuario": s.UsuarioSerializer(user).data})
 
@@ -146,6 +147,85 @@ class CatalogoView(APIView):
 
 
 # --- Publicaciones (explorar) --------------------------------------------------
+
+class NotificacionesView(APIView):
+    """GET /notificaciones/: avisos de los últimos 30 días, armados con datos reales
+    (solicitudes, cambios de estado de operaciones y moderación). Lo leído lo guarda la app."""
+
+    TIPO_POR_ESTADO = {
+        Operacion.PROGRAMADA: "recoleccion", Operacion.EN_TRANSITO: "recoleccion",
+        Operacion.ENTREGADA: "entrega_confirmada", Operacion.EN_CONFIRMACION: "entrega_confirmada",
+        Operacion.CONCILIADA: "entrega_confirmada", Operacion.FINALIZADA: "entrega_confirmada",
+        Operacion.PENDIENTE_PAGO: "comision_pendiente",
+    }
+
+    def get(self, request):
+        from datetime import timedelta
+
+        u = request.user
+        ids = list(u.empresas_activas().values_list("id", flat=True))
+        desde = timezone.now() - timedelta(days=30)
+        mias_pub = Q(publicacion__usuario=u) | Q(publicacion__empresa__in=ids)
+        mias_op = (Q(operacion__generador=u) | Q(operacion__generador_empresa__in=ids)
+                   | Q(operacion__comprador=u) | Q(operacion__comprador_empresa__in=ids))
+        avisos = []
+
+        for sol in (Solicitud.objects.filter(mias_pub, estado=Solicitud.PENDIENTE, creada__gte=desde)
+                    .exclude(solicitante=u).select_related("publicacion", "empresa", "solicitante")[:50]):
+            quien = sol.empresa.nombre if sol.empresa_id else sol.solicitante.nombre_visible
+            avisos.append({"id": sol.pk * 10 + 1, "tipo": "nueva_solicitud", "titulo": "Nueva solicitud",
+                           "mensaje": f"{quien} solicita {sol.cantidad.normalize():f} {sol.publicacion.unidad} de «{sol.publicacion.titulo}».",
+                           "operacion_id": None, "publicacion_id": sol.publicacion_id, "creada_en": sol.creada})
+
+        for sol in (Solicitud.objects.filter(solicitante=u, estado__in=[Solicitud.ACEPTADA, Solicitud.RECHAZADA], creada__gte=desde)
+                    .select_related("publicacion")[:50]):
+            avisos.append({"id": sol.pk * 10 + 4, "tipo": "oferta_resuelta",
+                           "titulo": "Solicitud aceptada" if sol.estado == Solicitud.ACEPTADA else "Solicitud rechazada",
+                           "mensaje": f"Tu solicitud de «{sol.publicacion.titulo}» fue {sol.get_estado_display().lower()}.",
+                           "operacion_id": None, "publicacion_id": sol.publicacion_id, "creada_en": sol.creada})
+
+        for h in (HistorialOperacion.objects.filter(mias_op, fecha__gte=desde).exclude(usuario=u)
+                  .select_related("operacion__publicacion").order_by("-fecha")[:50]):
+            op = h.operacion
+            estado = dict(Operacion.ESTADOS).get(h.estado_nuevo, h.estado_nuevo)
+            avisos.append({"id": h.pk * 10 + 2, "tipo": self.TIPO_POR_ESTADO.get(h.estado_nuevo, "oferta_resuelta"),
+                           "titulo": f"Operación {op.folio}: {estado.lower()}",
+                           "mensaje": h.nota or f"«{op.publicacion.titulo}» pasó a {estado.lower()}.",
+                           "operacion_id": op.pk, "publicacion_id": op.publicacion_id, "creada_en": h.fecha})
+
+        for h in (HistorialPublicacion.objects.filter(mias_pub, fecha__gte=desde).exclude(usuario=u)
+                  .select_related("publicacion").order_by("-fecha")[:50]):
+            avisos.append({"id": h.pk * 10 + 3, "tipo": "publicacion_revisada", "titulo": "Publicación revisada",
+                           "mensaje": f"«{h.publicacion.titulo}»: {h.descripcion}",
+                           "operacion_id": None, "publicacion_id": h.publicacion_id, "creada_en": h.fecha})
+
+        avisos.sort(key=lambda a: a["creada_en"], reverse=True)
+        for a in avisos:
+            a["creada_en"] = timezone.localtime(a["creada_en"]).isoformat()
+        return Response(avisos[:60])
+
+
+class DetectarMaterialView(APIView):
+    """POST /ia/detectar-material/ (multipart, campo «foto»): la IA sugiere material, categoría,
+    unidad, estado físico, título y descripción para una publicación nueva (app móvil)."""
+
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        from django.conf import settings
+
+        from apps.portal import ia
+
+        foto = request.FILES.get("foto")
+        if not foto:
+            return Response({"detalle": "Adjunta una foto."}, status=status.HTTP_400_BAD_REQUEST)
+        if foto.size > settings.MAX_UPLOAD_BYTES:
+            return Response({"detalle": "La foto supera el tamaño máximo de 5 MB."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            return Response(ia.clasificar_foto(request.user.pk, foto))
+        except ia.ErrorIA as e:
+            return Response({"detalle": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
 
 class PublicacionViewSet(viewsets.ReadOnlyModelViewSet):
     """Marketplace: lo que se puede solicitar.

@@ -9,26 +9,13 @@ import Foundation
 import Security
 
 enum ConfiguracionAPI {
-    private static let claveURL = "api.urlBase"
+    /// Servidor de producción en Render (la app siempre se conecta aquí).
+    static let urlBaseTexto = "https://innovo-tec2026.onrender.com/api/v1/"
+    static let urlBase = URL(string: urlBaseTexto)!
 
-    /// En el simulador, 127.0.0.1 es tu Mac. Usa la IP (no «localhost»):
-    /// App Transport Security no se aplica a direcciones IP, así funciona sin HTTPS.
-    static let urlPorDefecto = "http://127.0.0.1:8000/api/v1/"
-
-    /// Texto editable desde la pantalla de inicio de sesión («Servidor»).
-    static var urlBaseTexto: String {
-        get { UserDefaults.standard.string(forKey: claveURL) ?? urlPorDefecto }
-        set { UserDefaults.standard.set(normalizar(newValue), forKey: claveURL) }
-    }
-
-    static var urlBase: URL {
-        URL(string: normalizar(urlBaseTexto)) ?? URL(string: urlPorDefecto)!
-    }
-
-    static func normalizar(_ texto: String) -> String {
-        var t = texto.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !t.hasSuffix("/") { t += "/" }
-        return t
+    /// Versiones anteriores guardaban una dirección elegida a mano; se borra para no usarla.
+    static func limpiarConfiguracionAnterior() {
+        UserDefaults.standard.removeObject(forKey: "api.urlBase")
     }
 }
 

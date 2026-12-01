@@ -141,6 +141,16 @@ nonisolated struct AlimentoDTO: Decodable {
 
 // MARK: - Fechas
 
+nonisolated struct NotificacionDTO: Decodable {
+    let id: Int
+    let tipo: String
+    let titulo: String
+    let mensaje: String
+    let operacionId: Int?
+    let publicacionId: Int?
+    let creadaEn: String
+}
+
 nonisolated enum FechaAPI {
     /// Acepta "2026-11-30T20:32:10.123456-06:00", "...Z" y "2026-11-30".
     static func fecha(_ texto: String?) -> Date? {
