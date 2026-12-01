@@ -140,6 +140,13 @@ nonisolated enum ReglasOperacion {
     /// Estados a los que una persona puede avanzar manualmente desde la app.
     /// "Entregada" requiere el formulario de pesos y "Cancelada" su propia confirmación.
     static func avancesManuales(de operacion: Operacion) -> [Operacion.Estado] {
+        // Con la API, el servidor dice qué pasos aplican.
+        if let acciones = operacion.accionesServidor {
+            var pasos: [Operacion.Estado] = []
+            if acciones.contains("programar") { pasos.append(.programada) }
+            if acciones.contains("en_transito") { pasos.append(.enTransito) }
+            return pasos
+        }
         operacion.estado.siguientes.filter { $0 != .entregada && $0 != .cancelada }
     }
 }

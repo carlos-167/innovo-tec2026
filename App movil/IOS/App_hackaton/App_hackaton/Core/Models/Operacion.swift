@@ -132,6 +132,21 @@ nonisolated struct Operacion: Identifiable, Hashable, Codable, Sendable {
     var pesos: [RegistroPeso]
     var comisiones: [Comision]
     var creadaEn: Date
+    /// Siguientes pasos que indica la API («programar», «registrar_entrega»…). nil con datos de demostración.
+    var accionesServidor: [String]? = nil
+
+    /// El comprador puede registrar lo que recibió (peso real).
+    var puedeRegistrarEntrega: Bool {
+        if let acciones = accionesServidor {
+            return acciones.contains("registrar_entrega") || acciones.contains("confirmar_recepcion")
+        }
+        return estado.permiteConfirmarEntrega
+    }
+
+    var puedeCancelar: Bool {
+        if let acciones = accionesServidor { return acciones.contains("cancelar") }
+        return estado.siguientes.contains(.cancelada)
+    }
 
     /// V = Q × P con Q = cantidad ACEPTADA. `nil` mientras no haya aceptación o si no es venta.
     var valorComercial: Decimal? {

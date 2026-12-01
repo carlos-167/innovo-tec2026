@@ -46,6 +46,7 @@ Base: `http://<servidor>/api/v1/` · JSON · Django REST Framework.
 | POST | `operaciones/{id}/en-transito/` | |
 | POST | `operaciones/{id}/registrar-entrega/` | `{cantidad_entregada}` |
 | POST | `operaciones/{id}/confirmar-recepcion/` | `{cantidad_aceptada, cantidad_aprovechada?}`, solo el comprador; recalcula las comisiones sobre lo aceptado |
+| POST | `operaciones/{id}/aprovechamiento/` | `{cantidad_aprovechada}`, no más que lo aceptado |
 | POST | `operaciones/{id}/cancelar/` | `{motivo?}`, libera la reserva |
 | POST | `operaciones/{id}/disputa/` | `{tipo: cantidad\|calidad\|pago\|entrega\|otro, descripcion}` |
 | GET | `alimentos/` | Alimentos publicados y no vencidos. Filtros: `q`, `tipo`, `modalidad`, `municipio`, `incluir_vencidos=1` |

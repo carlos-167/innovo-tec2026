@@ -15,6 +15,9 @@ import Foundation
 protocol EcoRepository: AnyObject {
     // Sesión
     func iniciarSesion(email: String, contrasena: String) async throws -> Usuario
+    /// Usuario de una sesión anterior (token guardado), o nil.
+    func sesionGuardada() async throws -> Usuario?
+    func cerrarSesion() async
 
     // Lecturas
     func materiales() async throws -> [Material]

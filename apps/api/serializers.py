@@ -318,6 +318,10 @@ class RecepcionSerializer(serializers.Serializer):
     cantidad_aprovechada = serializers.DecimalField(**CANTIDAD, min_value=Decimal("0"), required=False, allow_null=True)
 
 
+class AprovechamientoSerializer(serializers.Serializer):
+    cantidad_aprovechada = serializers.DecimalField(**CANTIDAD, min_value=Decimal("0.01"))
+
+
 class CancelarSerializer(serializers.Serializer):
     motivo = serializers.CharField(max_length=250, required=False, allow_blank=True, default="")
 

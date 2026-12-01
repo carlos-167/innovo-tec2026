@@ -402,6 +402,7 @@ class OperacionViewSet(viewsets.ReadOnlyModelViewSet):
     POST /operaciones/{id}/en-transito/
     POST /operaciones/{id}/registrar-entrega/    {cantidad_entregada}
     POST /operaciones/{id}/confirmar-recepcion/  {cantidad_aceptada, cantidad_aprovechada?}   (solo comprador)
+    POST /operaciones/{id}/aprovechamiento/      {cantidad_aprovechada}   (después de confirmar la recepción)
     POST /operaciones/{id}/cancelar/             {motivo?}
     POST /operaciones/{id}/disputa/              {tipo, descripcion}
     """
@@ -455,6 +456,21 @@ class OperacionViewSet(viewsets.ReadOnlyModelViewSet):
             raise PermissionDenied("Solo quien recibe el material confirma la recepción.")
         d = self._datos(s.RecepcionSerializer)
         ops.confirmar_recepcion(op, d["cantidad_aceptada"], d.get("cantidad_aprovechada"), request.user)
+        return self._responder(op)
+
+    @action(detail=True, methods=["post"])
+    def aprovechamiento(self, request, pk=None):
+        """Registra (o corrige) lo que realmente se aprovechó; nunca más que lo aceptado."""
+        op = self.get_object()
+        cantidad = self._datos(s.AprovechamientoSerializer)["cantidad_aprovechada"]
+        if op.cantidad_aceptada is None:
+            raise ErrorNegocio("Primero se confirma la recepción con la cantidad aceptada.")
+        if op.estado == Operacion.CANCELADA:
+            raise ErrorNegocio("La operación está cancelada.")
+        if cantidad > op.cantidad_aceptada:
+            raise ErrorNegocio("Lo aprovechado no puede superar la cantidad aceptada.")
+        op.cantidad_aprovechada = cantidad
+        op.save(update_fields=["cantidad_aprovechada", "actualizada"])
         return self._responder(op)
 
     @action(detail=True, methods=["post"])

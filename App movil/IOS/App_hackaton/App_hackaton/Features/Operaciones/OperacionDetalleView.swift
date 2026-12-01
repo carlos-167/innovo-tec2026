@@ -134,9 +134,9 @@ struct OperacionDetalleView: View {
             && op.cantidad(en: .aprovechada) == nil
             && op.estado != .cancelada
 
-        if op.estado.permiteConfirmarEntrega || puedeAprovechar || !avances.isEmpty || op.estado.siguientes.contains(.cancelada) {
+        if op.puedeRegistrarEntrega || puedeAprovechar || !avances.isEmpty || op.puedeCancelar {
             Section("Acciones") {
-                if op.estado.permiteConfirmarEntrega {
+                if op.puedeRegistrarEntrega {
                     if soyComprador {
                         Button("Confirmar entrega con peso real", systemImage: "scalemass") {
                             mostrandoEntrega = true
@@ -157,7 +157,7 @@ struct OperacionDetalleView: View {
                         ejecutar { try await store.avanzar(op.id, a: estado) }
                     }
                 }
-                if op.estado.siguientes.contains(.cancelada) {
+                if op.puedeCancelar {
                     Button("Cancelar operación", systemImage: "xmark.circle", role: .destructive) {
                         confirmandoCancelacion = true
                     }

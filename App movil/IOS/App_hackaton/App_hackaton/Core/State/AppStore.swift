@@ -24,27 +24,52 @@ final class AppStore {
 
     private(set) var cargando = false
     private(set) var errorDeCarga: String?
+    /// true mientras se revisa si hay una sesión guardada al abrir la app.
+    private(set) var restaurandoSesion = false
+    /// true cuando se entró con las cuentas de demostración (datos estáticos).
+    private(set) var modoDemo = false
 
-    @ObservationIgnored private let repositorio: any EcoRepository
+    /// Repositorio principal (la API) y el que se usa en este momento.
+    @ObservationIgnored private let principal: any EcoRepository
+    @ObservationIgnored private var repositorio: any EcoRepository
 
     init(repositorio: any EcoRepository) {
+        self.principal = repositorio
         self.repositorio = repositorio
     }
 
     // MARK: - Sesión
 
-    func iniciarSesion(email: String, contrasena: String) async throws {
+    /// Al abrir la app: si hay un token guardado, entra sin pedir contraseña.
+    func restaurarSesion() async {
+        guard usuario == nil, !restaurandoSesion else { return }
+        restaurandoSesion = true
+        defer { restaurandoSesion = false }
+        if let guardado = try? await repositorio.sesionGuardada() {
+            usuario = guardado
+            await refrescar()
+        }
+    }
+
+    /// `demo: true` entra con datos estáticos, sin servidor.
+    func iniciarSesion(email: String, contrasena: String, demo: Bool = false) async throws {
+        repositorio = demo ? InMemoryEcoRepository() : principal
+        modoDemo = demo
         usuario = try await repositorio.iniciarSesion(email: email, contrasena: contrasena)
         await refrescar()
     }
 
     func cerrarSesion() {
+        let anterior = repositorio
+        Task { await anterior.cerrarSesion() }
+        repositorio = principal
+        modoDemo = false
         usuario = nil
-        publicaciones = []
         solicitudes = []
         operaciones = []
         alimentos = []
         notificaciones = []
+        publicaciones = []
     }
 
     // MARK: - Carga
@@ -63,6 +88,9 @@ final class AppStore {
             errorDeCarga = nil
         } catch is CancellationError {
             // La vista desapareció; no es un error para mostrar.
+        } catch ErrorAPI.noAutorizado {
+            // El token ya no es válido: de vuelta al inicio de sesión.
+            cerrarSesion()
         } catch {
             errorDeCarga = error.localizedDescription
         }
@@ -110,7 +138,7 @@ final class AppStore {
     /// Operaciones donde me toca confirmar la entrega.
     var entregasPorConfirmar: [Operacion] {
         guard let id = usuario?.id else { return [] }
-        return operaciones.filter { $0.compradorId == id && $0.estado.permiteConfirmarEntrega }
+        return operaciones.filter { $0.compradorId == id && $0.puedeRegistrarEntrega }
     }
 
     var notificacionesSinLeer: Int { notificaciones.filter { !$0.leida }.count }

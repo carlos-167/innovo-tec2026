@@ -14,7 +14,15 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if store.usuario == nil {
+            if store.restaurandoSesion {
+                ZStack {
+                    Color.ecoProfundo.ignoresSafeArea()
+                    VStack(spacing: 16) {
+                        LogoMarca(tamano: 64)
+                        ProgressView().tint(.white)
+                    }
+                }
+            } else if store.usuario == nil {
                 LoginView()
                     .transition(.opacity)
             } else {
@@ -23,6 +31,7 @@ struct ContentView: View {
             }
         }
         .animation(.default, value: store.usuario?.id)
+        .task { await store.restaurarSesion() }
     }
 }
 

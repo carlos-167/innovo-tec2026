@@ -38,6 +38,10 @@ final class InMemoryEcoRepository: EcoRepository {
         return usuario
     }
 
+    /// Los datos de demostración no guardan sesión.
+    func sesionGuardada() async throws -> Usuario? { nil }
+    func cerrarSesion() async {}
+
     // MARK: Lecturas
 
     func materiales() async throws -> [Material] { try await red(); return listaMateriales }

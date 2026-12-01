@@ -179,7 +179,7 @@ struct TarjetaOperacion: View {
 
     private var proximaAccion: String {
         guard let id = store.usuario?.id, operacion.estado.esActiva else { return "Ver resumen" }
-        if operacion.estado.permiteConfirmarEntrega {
+        if operacion.puedeRegistrarEntrega {
             return operacion.compradorId == id ? "Confirmar entrega" : "Ver detalle"
         }
         if operacion.estado == .entregada && operacion.cantidad(en: .aprovechada) == nil {

@@ -19,6 +19,8 @@ struct LoginView: View {
     @State private var enviando = false
     @State private var error: String?
     @State private var aviso: String?
+    @State private var editandoServidor = false
+    @State private var servidor = ConfiguracionAPI.urlBaseTexto
     @FocusState private var campo: Campo?
 
     private enum Campo { case email, contrasena }
@@ -51,6 +53,20 @@ struct LoginView: View {
         }
         .onAppear { if email.isEmpty { email = correoGuardado } }
         .alertaError($error)
+        .alert("Servidor de la API", isPresented: $editandoServidor) {
+            TextField("http://127.0.0.1:8000/api/v1/", text: $servidor)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Guardar") { ConfiguracionAPI.urlBaseTexto = servidor }
+            Button("Usar el de mi Mac") {
+                servidor = ConfiguracionAPI.urlPorDefecto
+                ConfiguracionAPI.urlBaseTexto = servidor
+            }
+            Button("Cancelar", role: .cancel) { servidor = ConfiguracionAPI.urlBaseTexto }
+        } message: {
+            Text("Simulador: http://127.0.0.1:8000/api/v1/\nRender: https://<tu-servicio>.onrender.com/api/v1/")
+        }
         .alert("Próximamente", isPresented: Binding(get: { aviso != nil }, set: { if !$0 { aviso = nil } })) {
             Button("Entendido", role: .cancel) {}
         } message: {
@@ -194,24 +210,51 @@ struct LoginView: View {
         .shadow(color: .black.opacity(0.06), radius: 16, y: 6)
     }
 
-    /// Accesos rápidos con las cuentas de prueba (solo mientras usamos datos estáticos).
+    /// Servidor configurado y cuentas de prueba con datos estáticos (sin servidor).
     private var cuentasDemo: some View {
+        VStack(spacing: 12) {
+            Button {
+                servidor = ConfiguracionAPI.urlBaseTexto
+                editandoServidor = true
+            } label: {
+                Label("Servidor: \(servidor.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""))",
+                      systemImage: "server.rack")
+                    .font(.footnote)
+                    .foregroundStyle(Color.ecoTintaSuave)
+                    .frame(maxWidth: .infinity)
+            }
+            menuDemo
+        }
+    }
+
+    private var menuDemo: some View {
         Menu {
             ForEach(MockData.usuarios) { usuario in
                 Button {
-                    email = usuario.email
-                    contrasena = "demo"
-                    campo = nil
+                    entrarDemo(usuario)
                 } label: {
                     Label(usuario.nombre, systemImage: "person.crop.circle")
                     Text(usuario.roles.map(\.nombre).joined(separator: ", "))
                 }
             }
         } label: {
-            Label("Usar una cuenta de demostración", systemImage: "wand.and.stars")
+            Label("Entrar con datos de demostración", systemImage: "wand.and.stars")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.ecoVerde)
                 .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func entrarDemo(_ usuario: Usuario) {
+        guard !enviando else { return }
+        enviando = true
+        Task {
+            defer { enviando = false }
+            do {
+                try await store.iniciarSesion(email: usuario.email, contrasena: "demo", demo: true)
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 

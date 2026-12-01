@@ -9,8 +9,8 @@ import SwiftUI
 
 @main
 struct App_hackatonApp: App {
-    /// Para conectar Django basta con cambiar el repositorio por la implementación de API.
-    @State private var store = AppStore(repositorio: InMemoryEcoRepository())
+    /// Datos reales desde la API de Django. Las cuentas de demostración usan datos estáticos.
+    @State private var store = AppStore(repositorio: APIEcoRepository())
 
     var body: some Scene {
         WindowGroup {
