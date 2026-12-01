@@ -14,6 +14,12 @@ DEBUG = os.getenv("DEBUG", "True").lower() in ("1", "true", "yes")
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
+# Render publica el dominio del servicio (ej. ecocircular.onrender.com) en esta variable.
+RENDER_EXTERNAL_HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -22,6 +28,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
+    "rest_framework",
+    "rest_framework.authtoken",
     "apps.cuentas",
     "apps.catalogo",
     "apps.marketplace",
@@ -32,6 +40,7 @@ INSTALLED_APPS = [
     "apps.estadisticas",
     "apps.panel",
     "apps.portal",
+    "apps.api",
 ]
 
 MIDDLEWARE = [
@@ -135,6 +144,25 @@ LOGIN_REDIRECT_URL = "portal:entrada"
 LOGOUT_REDIRECT_URL = "cuentas:login"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- API REST para las apps móviles (iOS y Android) ---------------------------
+# Autenticación por token: la app envía «Authorization: Token <clave>».
+# La sesión se mantiene solo para explorar la API en el navegador estando logueado en la web.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"]
+    + (["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
+    "EXCEPTION_HANDLER": "apps.api.excepciones.manejar_excepcion",
+    # Los montos viajan como texto ("3145.00") para no perder centavos en el móvil.
+    "COERCE_DECIMAL_TO_STRING": True,
+}
 
 # Tasa de IVA usada en solicitudes de facturación (confirmar con asesor fiscal)
 IVA_PORCENTAJE = 16

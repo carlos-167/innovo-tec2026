@@ -1,0 +1,93 @@
+//
+//  Usuario.swift
+//  EcoCircular
+//
+//  Espejo de apps/accounts/models.py (Usuario, Rol, Empresa).
+//
+
+import Foundation
+
+nonisolated enum RolCodigo: String, Codable, CaseIterable, Sendable {
+    case superadmin = "R01"
+    case adminOperativo = "R02"
+    case adminFinanciero = "R03"
+    case generador = "R04"
+    case comprador = "R05"
+    case gestor = "R06"
+    case operadorLogistico = "R07"
+    case particular = "R08"
+    case editor = "R09"
+
+    var nombre: String {
+        switch self {
+        case .superadmin: "Superadministrador"
+        case .adminOperativo: "Administrador operativo"
+        case .adminFinanciero: "Administrador financiero"
+        case .generador: "Generador"
+        case .comprador: "Comprador"
+        case .gestor: "Gestor"
+        case .operadorLogistico: "Operador logístico"
+        case .particular: "Usuario particular"
+        case .editor: "Editor de contenido"
+        }
+    }
+}
+
+nonisolated struct Empresa: Identifiable, Hashable, Codable, Sendable {
+    nonisolated enum Verificacion: String, Codable, Sendable, EstadoMostrable {
+        case pendiente
+        case enRevision = "en_revision"
+        case aprobada, rechazada, suspendida
+
+        var etiqueta: String {
+            switch self {
+            case .pendiente: "Pendiente"
+            case .enRevision: "En revisión"
+            case .aprobada: "Verificada"
+            case .rechazada: "Rechazada"
+            case .suspendida: "Suspendida"
+            }
+        }
+
+        var tono: Tono {
+            switch self {
+            case .pendiente, .enRevision: .aviso
+            case .aprobada: .exito
+            case .rechazada, .suspendida: .peligro
+            }
+        }
+    }
+
+    let id: Int
+    var razonSocial: String
+    var nombreComercial: String
+    var rfc: String
+    var estado: String
+    var municipio: String
+    var verificacion: Verificacion
+}
+
+nonisolated struct Usuario: Identifiable, Hashable, Codable, Sendable {
+    let id: Int
+    var nombre: String
+    var email: String
+    var roles: [RolCodigo]
+    var empresa: Empresa?
+
+    /// R04 "Publicar recursos disponibles" y R08 "Publicar, comprar, donar e intercambiar".
+    var puedePublicar: Bool {
+        roles.contains { [.generador, .particular, .superadmin].contains($0) }
+    }
+
+    /// R05 comprador, R06 gestor y R08 particular pueden solicitar materiales.
+    var puedeSolicitar: Bool {
+        roles.contains { [.comprador, .gestor, .particular, .superadmin].contains($0) }
+    }
+
+    /// Los alimentos se publican a nombre de un establecimiento (Empresa) verificado.
+    var puedePublicarAlimentos: Bool {
+        puedePublicar && empresa?.verificacion == .aprobada
+    }
+
+    var nombreVisible: String { empresa?.nombreComercial ?? nombre }
+}
