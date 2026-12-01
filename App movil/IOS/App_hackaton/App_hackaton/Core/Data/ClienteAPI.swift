@@ -20,7 +20,7 @@ enum ErrorAPI: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .sinConexion(let url):
-            "No se pudo conectar con el servidor (\(url)). Verifica que esté encendido y la dirección en «Servidor»."
+            "No se pudo conectar con el servidor (\(url)). Revisa tu conexión a internet e intenta de nuevo; si el servidor estaba inactivo puede tardar hasta un minuto en responder."
         case .noAutorizado:
             "Tu sesión expiró. Vuelve a iniciar sesión."
         case .servidor(let codigo):
@@ -49,8 +49,10 @@ final class ClienteAPI {
     }()
 
     init(token: String? = AlmacenToken.leer()) {
+        ConfiguracionAPI.limpiarConfiguracionAnterior()
         let configuracion = URLSessionConfiguration.default
-        configuracion.timeoutIntervalForRequest = 25
+        // 60 s: el plan gratuito de Render tarda en «despertar» si estuvo inactivo.
+        configuracion.timeoutIntervalForRequest = 60
         sesion = URLSession(configuration: configuracion)
         self.token = token
     }
