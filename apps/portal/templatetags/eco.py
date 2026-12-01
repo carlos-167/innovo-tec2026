@@ -4,7 +4,7 @@ register = template.Library()
 
 COLORES = {
     # verde: bien / activo
-    "publicada": "emerald", "aprobada": "emerald", "finalizada": "emerald", "conciliada": "emerald", "cobrada": "emerald",
+    "publicada": "emerald", "aprobada": "emerald", "aprobado": "emerald", "rechazado": "red", "finalizada": "emerald", "conciliada": "emerald", "cobrada": "emerald",
     "facturada": "emerald", "entregada": "emerald", "pagada": "emerald", "emitida": "emerald", "resuelta": "emerald", "liquidada": "emerald",
     "confirmado": "emerald", "aceptada": "emerald",
     # amarillo: en espera

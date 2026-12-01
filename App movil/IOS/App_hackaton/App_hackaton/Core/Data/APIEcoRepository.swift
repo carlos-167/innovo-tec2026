@@ -52,6 +52,25 @@ final class APIEcoRepository: EcoRepository {
         olvidarSesion()
     }
 
+    // MARK: Membresía
+
+    func membresia() async throws -> Membresia {
+        let dto: MembresiaDTO = try await cliente.get("membresia/")
+        return MapeoAPI.membresia(dto)
+    }
+
+    func pagarMembresia(metodo: Membresia.Metodo, titular: String, numero: String) async throws -> Membresia {
+        var cuerpo: [String: Any] = ["metodo": metodo.rawValue]
+        if metodo == .tarjeta {
+            cuerpo["titular"] = titular.trimmingCharacters(in: .whitespaces)
+            cuerpo["numero"] = numero.filter(\.isNumber)
+        }
+        let dto: MembresiaDTO = try await cliente.post("membresia/pagar/", cuerpo: cuerpo)
+        let estado = MapeoAPI.membresia(dto)
+        yo?.membresia = estado
+        return estado
+    }
+
     private func olvidarSesion() {
         cliente.token = nil
         AlmacenToken.borrar()

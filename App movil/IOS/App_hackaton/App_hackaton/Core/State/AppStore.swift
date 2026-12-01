@@ -63,6 +63,20 @@ final class AppStore {
         publicaciones = []
     }
 
+    // MARK: - Membresía
+
+    /// Vuelve a consultar la cuenta (p. ej. después de que un administrador aprobó el pago).
+    func actualizarMembresia() async {
+        await refrescar()
+    }
+
+    /// Pago SIMULADO: queda pendiente hasta que administración lo valida.
+    func pagarMembresia(metodo: Membresia.Metodo, titular: String, numero: String) async throws {
+        _ = try sesion()
+        let estado = try await repositorio.pagarMembresia(metodo: metodo, titular: titular, numero: numero)
+        usuario?.membresia = estado
+    }
+
     // MARK: - Carga
 
     func refrescar() async {
@@ -73,6 +87,11 @@ final class AppStore {
             // Datos de la cuenta al día (p. ej. cuando un administrador verifica la empresa).
             if let actualizado = try await repositorio.sesionGuardada() {
                 self.usuario = actualizado
+                // Sin membresía activa el servidor rechaza lo demás: solo se muestra la pantalla de pago.
+                if actualizado.bloqueadoPorMembresia {
+                    errorDeCarga = nil
+                    return
+                }
             }
             materiales = try await repositorio.materiales()
             publicaciones = try await repositorio.publicaciones()

@@ -1,0 +1,68 @@
+{% extends "panel/base_panel.html" %}
+{% load eco %}
+{% block seccion %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">Membresías</p>
+    <h1 class="titulo-pagina">Validación de pagos</h1>
+    <p class="subtitulo mt-1">Los pagos son simulados: revisa el folio y aprueba para activar {{ dias }} días de acceso ({{ precio|dinero }} MXN / mes).</p>
+  </div>
+  <span class="chip {% if pendientes %}activo{% endif %}">{{ pendientes }} pendiente{{ pendientes|pluralize }}</span>
+</div>
+
+<form class="mb-4 flex flex-wrap gap-2 text-sm">
+  <input name="q" maxlength="100" value="{{ q }}" placeholder="Folio, usuario o correo" class="rounded-lg border px-3 py-2">
+  <select name="estado" class="rounded-lg border px-3 py-2">
+    <option value="" {% if not estado %}selected{% endif %}>Todos</option>
+    {% for v, l in estados %}<option value="{{ v }}" {% if estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Filtrar</button>
+</form>
+
+<div class="mb-8 overflow-x-auto tarjeta">
+  <table class="w-full text-left text-sm">
+    <thead class="tabla-cab"><tr><th>Folio</th><th>Cuenta</th><th>Método</th><th class="text-right">Monto</th><th>Registrado</th><th>Estado</th><th></th></tr></thead>
+    <tbody class="divide-y">
+    {% for p in pagina %}
+      <tr>
+        <td class="font-mono">{{ p.referencia }}</td>
+        <td><b>{{ p.usuario.nombre_visible }}</b><br><span class="text-xs text-slate-500">{{ p.usuario.username }} · {{ p.usuario.email }}</span></td>
+        <td>{{ p.get_metodo_display }}{% if p.ultimos4 %}<br><span class="text-xs text-slate-500">{{ p.titular }} ···· {{ p.ultimos4 }}</span>{% endif %}</td>
+        <td class="text-right">{{ p.monto|dinero }}</td>
+        <td>{{ p.creado|date:"d/m/Y H:i" }}</td>
+        <td>{% badge p.estado p.get_estado_display %}
+          {% if p.vigente_hasta %}<br><span class="text-xs text-slate-500">hasta {{ p.vigente_hasta|date:"d/m/Y" }}</span>{% endif %}
+          {% if p.motivo_rechazo %}<br><span class="text-xs text-red-600">{{ p.motivo_rechazo }}</span>{% endif %}</td>
+        <td class="px-2">
+          {% if p.estado == 'pendiente' %}
+          <form method="post" action="{% url 'panel:membresia_revisar' p.pk %}" class="flex flex-wrap items-center gap-2">{% csrf_token %}
+            <button name="accion" value="aprobar" class="rounded-lg bg-eco-600 px-3 py-1.5 text-white">Aprobar</button>
+            <input name="motivo" maxlength="250" placeholder="Motivo de rechazo" class="w-40 rounded-lg border px-2 py-1.5 text-xs">
+            <button name="accion" value="rechazar" class="rounded-lg border px-3 py-1.5 text-red-700 hover:bg-red-50">Rechazar</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No hay pagos con ese filtro.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "partials/_paginacion.html" %}
+
+<section class="tarjeta mt-8 p-6">
+  <h2 class="text-lg font-extrabold">Activar sin pago</h2>
+  <p class="subtitulo mb-4">Concede {{ dias }} días de acceso a una cuenta sin que registre pago (pruebas, cortesías).</p>
+  {% if sin_membresia %}
+  <form method="post" action="{% url 'panel:membresia_cortesia' %}" class="flex flex-wrap gap-2 text-sm">{% csrf_token %}
+    <select name="usuario" class="min-w-64 rounded-lg border px-3 py-2">
+      {% for u in sin_membresia %}<option value="{{ u.pk }}">{{ u.nombre_visible }} ({{ u.username }})</option>{% endfor %}
+    </select>
+    <button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Activar {{ dias }} días</button>
+  </form>
+  {% else %}
+  <p class="text-sm text-slate-500">Todas las cuentas tienen membresía activa.</p>
+  {% endif %}
+</section>
+{% endblock %}

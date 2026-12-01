@@ -1,5 +1,6 @@
 """Configuración de LÜMA (Django + PostgreSQL en Supabase)."""
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -41,6 +42,7 @@ INSTALLED_APPS = [
     "apps.panel",
     "apps.portal",
     "apps.api",
+    "apps.membresias",
 ]
 
 MIDDLEWARE = [
@@ -51,6 +53,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.membresias.middleware.MembresiaMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -176,7 +179,10 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.TokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+        "apps.membresias.permisos.MembresiaActiva",
+    ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"]
@@ -205,3 +211,9 @@ LOGGING = {
     "handlers": {"consola": {"class": "logging.StreamHandler"}},
     "loggers": {"apps": {"handlers": ["consola"], "level": "INFO"}},
 }
+
+# Membresía (pago SIMULADO validado por un administrador en /panel/membresias/).
+# Sin membresía activa, las cuentas que no son de administración solo ven la pantalla de pago.
+MEMBRESIA_OBLIGATORIA = os.getenv("MEMBRESIA_OBLIGATORIA", "1") == "1" and "test" not in sys.argv
+MEMBRESIA_PRECIO_MXN = os.getenv("MEMBRESIA_PRECIO_MXN", "499.00").strip()
+MEMBRESIA_DIAS = int(os.getenv("MEMBRESIA_DIAS", "30"))

@@ -1,5 +1,7 @@
 from django.urls import path
 
+from apps.membresias import views as membresias
+
 from . import views
 
 app_name = "panel"
@@ -26,4 +28,7 @@ urlpatterns = [
     path("disputas/", views.disputas, name="disputas"),
     path("disputas/<int:pk>/resolver/", views.disputa_resolver, name="disputa_resolver"),
     path("bitacora/", views.bitacora, name="bitacora"),
+    path("membresias/", membresias.panel_lista, name="membresias"),
+    path("membresias/<int:pk>/revisar/", membresias.panel_revisar, name="membresia_revisar"),
+    path("membresias/cortesia/", membresias.panel_cortesia, name="membresia_cortesia"),
 ]

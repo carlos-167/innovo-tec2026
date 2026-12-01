@@ -67,7 +67,7 @@ nonisolated struct Empresa: Identifiable, Hashable, Codable, Sendable {
     var verificacion: Verificacion
 }
 
-nonisolated struct Usuario: Identifiable, Hashable, Codable, Sendable {
+nonisolated struct Usuario: Identifiable, Hashable, Sendable {
     let id: Int
     var nombre: String
     var email: String
@@ -76,6 +76,11 @@ nonisolated struct Usuario: Identifiable, Hashable, Codable, Sendable {
     var empresa: Empresa?
     /// Todas las empresas a las que pertenece.
     var empresas: [Empresa] = []
+    /// Estado de la membresía (nil si el servidor no la manda).
+    var membresia: Membresia?
+
+    /// true si la cuenta necesita pagar la membresía antes de usar la app.
+    var bloqueadoPorMembresia: Bool { membresia?.bloquea ?? false }
 
     /// Empresas a cuyo nombre puede publicar (las verificadas).
     var empresasVerificadas: [Empresa] { empresas.filter { $0.verificacion == .aprobada } }

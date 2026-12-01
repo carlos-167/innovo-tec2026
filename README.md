@@ -91,3 +91,11 @@ La IA usa Groq. Variables de entorno (en Render → Environment):
 | `GROQ_MODEL_VISION` | `qwen/qwen3.8-27b` (predeterminado) | detección por foto en la app (`POST /api/v1/ia/detectar-material/`) |
 
 Sin `GROQ_API_KEY` la web funciona igual y las funciones de IA aparecen desactivadas. Las cifras siempre las calcula la base de datos (`apps/portal/resumen.py`); la IA solo las interpreta (`apps/portal/ia.py`). Límite: 20 consultas de IA por usuario por hora; los análisis repetidos se reutilizan 30 min.
+
+## Membresía (pago simulado)
+
+- Cada cuenta (excepto administración) necesita una membresía mensual activa ($499 MXN por defecto, `MEMBRESIA_PRECIO_MXN`).
+- Sin ella, la web solo muestra `/membresia/` y la app solo la pantalla de pago.
+- El pago es **simulado**: queda pendiente y un administrador (R01/R02/R03) lo aprueba o rechaza en **Panel → Membresías**; ahí también puede activar una cuenta sin pago.
+- Al aprobar se activan 30 días (`MEMBRESIA_DIAS`); renovar antes de vencer suma al periodo vigente.
+- `MEMBRESIA_OBLIGATORIA=0` desactiva el requisito.

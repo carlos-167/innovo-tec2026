@@ -16,6 +16,7 @@
 {% endif %}
 {% if user.is_superuser or 'R01' in user.codigos_rol or 'R02' in user.codigos_rol or 'R03' in user.codigos_rol %}
 <a class="enlace-menu {% if ruta == 'finanzas' or ruta == 'finanzas_operacion' or ruta == 'operacion_nueva' %}activo{% endif %}" href="{% url 'panel:finanzas' %}">Operaciones y finanzas</a>
+<a class="enlace-menu {% if ruta == 'membresias' %}activo{% endif %}" href="{% url 'panel:membresias' %}">Membresías</a>
 {% endif %}
 {% if user.is_superuser or 'R01' in user.codigos_rol or 'R03' in user.codigos_rol %}
 <a class="enlace-menu {% if clave == 'tarifas' %}activo{% endif %}" href="{% url 'panel:crud_lista' 'tarifas' %}">Tarifas de comisión</a>

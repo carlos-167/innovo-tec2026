@@ -45,6 +45,11 @@ struct PerfilView: View {
 
                     Text("Configuración").estiloSeccion().padding(.top, 6)
                     VStack(spacing: 0) {
+                        if let m = usuario.membresia, m.requerida {
+                            FilaMenu(icono: "checkmark.seal", titulo: "Membresía mensual",
+                                     detalle: m.vigenteHasta.map { "Activa hasta el \($0.formatted(date: .abbreviated, time: .omitted)) · \(m.diasRestantes) días" } ?? "Activa")
+                            Divider().overlay(Color.ecoBorde)
+                        }
                         NavigationLink(value: Ruta.notificaciones) {
                             FilaMenu(icono: "bell", titulo: "Notificaciones",
                                      detalle: store.notificacionesSinLeer > 0 ? "\(store.notificacionesSinLeer) sin leer" : "Alertas y recordatorios")

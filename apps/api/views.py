@@ -80,6 +80,8 @@ class LoginView(APIView):
 class LogoutView(APIView):
     """POST /api/v1/auth/logout/ · invalida el token del dispositivo."""
 
+    sin_membresia = True
+
     def post(self, request):
         Token.objects.filter(user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -127,6 +129,8 @@ class RegistroView(APIView):
 
 class YoView(APIView):
     """GET/PATCH /api/v1/yo/ · perfil de quien inició sesión."""
+
+    sin_membresia = True
 
     def get(self, request):
         return Response(s.UsuarioSerializer(request.user).data)

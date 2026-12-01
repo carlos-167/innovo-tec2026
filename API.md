@@ -94,3 +94,14 @@ Errores: 400 sin foto o muy grande; 503 si falta `GROQ_API_KEY`, se alcanzó el 
 ## Notificaciones
 
 `GET /api/v1/notificaciones/` · avisos de los últimos 30 días generados con datos reales: solicitudes nuevas a tus publicaciones, respuesta a tus solicitudes, cambios de estado de tus operaciones hechos por la otra parte o por administración, y resultados de moderación. Lista (sin paginar, máx. 60) de `{id, tipo, titulo, mensaje, operacion_id, publicacion_id, creada_en}`. La app guarda en el teléfono qué ya se leyó.
+
+## Membresía (pago simulado)
+
+Las cuentas que no son de administración necesitan una membresía activa. Sin ella, todos los endpoints
+responden **403** con `{"detalle": "...", "codigo": "membresia_inactiva"}`, excepto `yo/`, `auth/logout/`
+y los dos de abajo. `GET yo/` incluye el campo `membresia` con el mismo formato.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `membresia/` | Estado: `requerida`, `activa`, `vigente_hasta`, `dias_restantes`, `precio`, `moneda`, `periodo`, `dias_periodo`, `pendiente` `{referencia, monto, metodo, creado}` o null, `rechazo` `{referencia, motivo}` o null |
+| POST | `membresia/pagar/` | `{metodo: tarjeta\|transferencia\|oxxo, titular?, numero?}` — pago **simulado** (no hay cargo); queda pendiente hasta que un administrador lo apruebe en `/panel/membresias/`. Con tarjeta solo se guardan los últimos 4 dígitos. Responde 201 con el estado. |

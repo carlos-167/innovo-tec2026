@@ -58,11 +58,12 @@ class UsuarioSerializer(serializers.ModelSerializer):
     empresas = serializers.SerializerMethodField()
     puede_publicar = serializers.SerializerMethodField()
     puede_solicitar = serializers.SerializerMethodField()
+    membresia = serializers.SerializerMethodField()
 
     class Meta:
         model = Usuario
         fields = ("id", "username", "email", "first_name", "last_name", "nombre", "telefono",
-                  "roles", "empresas", "puede_publicar", "puede_solicitar")
+                  "roles", "empresas", "puede_publicar", "puede_solicitar", "membresia")
         read_only_fields = ("id", "username", "email")
 
     def get_roles(self, u):
@@ -76,6 +77,11 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
     def get_puede_solicitar(self, u):
         return permisos.puede_solicitar(u)
+
+    def get_membresia(self, u):
+        from apps.membresias.api import datos
+
+        return datos(u)
 
 
 class PerfilSerializer(serializers.ModelSerializer):

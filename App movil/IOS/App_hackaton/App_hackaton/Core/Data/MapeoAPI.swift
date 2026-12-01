@@ -31,6 +31,7 @@ nonisolated struct UsuarioDTO: Decodable {
     let nombre: String
     let roles: [String]
     let empresas: [EmpresaDTO]
+    let membresia: MembresiaDTO?
 }
 
 nonisolated struct MaterialDTO: Decodable {
@@ -215,7 +216,8 @@ nonisolated enum MapeoAPI {
         }
         let principal = empresas.first { $0.verificacion == .aprobada } ?? empresas.first
         return Usuario(id: d.id, nombre: d.nombre, email: d.email,
-                       roles: d.roles.compactMap(RolCodigo.init(rawValue:)), empresa: principal, empresas: empresas)
+                       roles: d.roles.compactMap(RolCodigo.init(rawValue:)), empresa: principal, empresas: empresas,
+                       membresia: d.membresia.map(MapeoAPI.membresia))
     }
 
     static func clasificacion(tipoCategoria: String) -> Material.Clasificacion {

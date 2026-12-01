@@ -1,0 +1,129 @@
+{% extends "base_publica.html" %}
+{% load eco %}
+{% block title %}Membresía · LÜMA{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl">
+  <p class="eyebrow">Membresía</p>
+  <h1 class="titulo-pagina">Tu acceso a LÜMA</h1>
+  <p class="subtitulo mt-1 mb-6">Para publicar, solicitar y operar en la web y en la app necesitas una membresía activa.</p>
+
+  {% if m.activa %}
+  <div class="tarjeta mb-6 flex flex-wrap items-center justify-between gap-4 p-6">
+    <div>
+      <p class="kpi-etiqueta">Estado</p>
+      <p class="kpi-valor text-eco-700">Activa</p>
+      <p class="kpi-nota">Vigente hasta el {{ m.vigente_hasta|date:"d/m/Y" }} · quedan {{ m.dias_restantes }} día{{ m.dias_restantes|pluralize }}</p>
+    </div>
+    <a href="{% url 'portal:entrada' %}" class="rounded-lg bg-eco-600 px-5 py-2.5 text-white hover:bg-eco-700">Ir a mi panel</a>
+  </div>
+  {% elif m.pendiente %}
+  <div class="tarjeta mb-6 border-l-4 p-6" style="border-left-color: rgb(var(--naranja))">
+    <p class="kpi-etiqueta">Estado</p>
+    <p class="kpi-valor" style="color: rgb(var(--naranja))">Pago en revisión</p>
+    <p class="mt-2 text-sm">Registraste el pago <b>{{ m.pendiente.referencia }}</b> por {{ m.pendiente.monto|dinero }} el {{ m.pendiente.creado|date:"d/m/Y H:i" }}.
+      Un administrador lo validará y tu acceso se activará en cuanto lo apruebe.</p>
+    <a href="{% url 'membresias:estado' %}" class="mt-4 inline-block rounded-lg border px-4 py-2 text-sm hover:bg-arena">Actualizar</a>
+  </div>
+  {% else %}
+  <div class="tarjeta mb-6 p-6">
+    <p class="kpi-etiqueta">Estado</p>
+    <p class="kpi-valor">{% if m.vigente_hasta %}Vencida{% else %}Sin membresía{% endif %}</p>
+    <p class="kpi-nota">{% if m.vigente_hasta %}Venció el {{ m.vigente_hasta|date:"d/m/Y" }}. Renueva para seguir operando.{% else %}Elige tu plan y registra el pago para empezar.{% endif %}</p>
+    {% if m.rechazo %}
+    <p class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      Tu pago <b>{{ m.rechazo.referencia }}</b> fue rechazado: {{ m.rechazo.motivo_rechazo }}. Puedes registrar uno nuevo.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if not m.pendiente %}
+  <div class="grid gap-6 md:grid-cols-5">
+    <section class="tarjeta-oscura p-6 md:col-span-2">
+      <p class="marca-etiqueta">Plan</p>
+      <p class="mt-2 text-2xl font-extrabold">Membresía mensual</p>
+      <p class="mt-3 text-4xl font-extrabold">{{ m.precio|dinero }} <span class="text-base font-semibold opacity-80">MXN / mes</span></p>
+      <ul class="mt-5 space-y-2 text-sm opacity-90">
+        <li>· Publicar materiales y alimentos</li>
+        <li>· Solicitar y comprar en el marketplace</li>
+        <li>· Operaciones, historial y analista IA</li>
+        <li>· App móvil y web</li>
+      </ul>
+      <p class="mt-5 text-xs opacity-70">Vigencia de {{ m.dias_periodo }} días a partir de la validación{% if m.activa %} (se suma a tu periodo actual){% endif %}.</p>
+    </section>
+
+    <form method="post" class="tarjeta p-6 md:col-span-3" id="form-pago">{% csrf_token %}
+      <h2 class="text-lg font-extrabold">{% if m.activa %}Renovar por adelantado{% else %}Pagar membresía{% endif %}</h2>
+      <p class="mb-4 mt-1 rounded-lg bg-arena px-3 py-2 text-xs">Pago <b>simulado</b>: no se realiza ningún cargo. El pago queda en revisión hasta que un administrador lo valide.</p>
+
+      <p class="kpi-etiqueta mb-2">Método</p>
+      <div class="mb-4 flex flex-wrap gap-2">
+        {% for v, l in metodos %}
+        <label class="chip cursor-pointer"><input type="radio" name="metodo" value="{{ v }}" {% if forloop.first %}checked{% endif %}> {{ l }}</label>
+        {% endfor %}
+      </div>
+
+      <div id="campos-tarjeta" class="grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-sm font-medium" for="titular">Titular</label>
+          <input id="titular" name="titular" maxlength="120" data-solo="letras" class="w-full rounded-lg px-3" placeholder="Como aparece en la tarjeta">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-sm font-medium" for="numero">Número de tarjeta</label>
+          <input id="numero" name="numero" inputmode="numeric" maxlength="23" class="w-full rounded-lg px-3" placeholder="4242 4242 4242 4242" autocomplete="off">
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium" for="vence">Vence</label>
+          <input id="vence" maxlength="5" class="w-full rounded-lg px-3" placeholder="MM/AA" autocomplete="off">
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium" for="cvv">CVV</label>
+          <input id="cvv" maxlength="4" inputmode="numeric" class="w-full rounded-lg px-3" placeholder="123" autocomplete="off">
+        </div>
+        <p class="text-xs text-slate-500 sm:col-span-2">Solo se guardan los últimos 4 dígitos; la fecha y el CVV no se envían.</p>
+      </div>
+      <p id="aviso-otro" class="hidden rounded-lg bg-arena px-3 py-2 text-sm">Se generará una referencia simulada para el pago.</p>
+
+      <button class="mt-5 w-full rounded-lg bg-eco-600 px-5 py-3 font-bold text-white hover:bg-eco-700">Pagar {{ m.precio|dinero }} (simulado)</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if historial %}
+  <h2 class="mb-3 mt-8 text-lg font-extrabold">Historial de pagos</h2>
+  <div class="overflow-x-auto tarjeta">
+    <table class="w-full text-left text-sm">
+      <thead class="tabla-cab"><tr><th>Folio</th><th>Fecha</th><th>Método</th><th class="text-right">Monto</th><th>Estado</th><th>Vigencia</th></tr></thead>
+      <tbody class="divide-y">
+      {% for p in historial %}
+        <tr>
+          <td class="font-mono">{{ p.referencia }}</td>
+          <td>{{ p.creado|date:"d/m/Y" }}</td>
+          <td>{{ p.get_metodo_display }}{% if p.ultimos4 %} ···· {{ p.ultimos4 }}{% endif %}</td>
+          <td class="text-right">{{ p.monto|dinero }}</td>
+          <td>{% badge p.estado p.get_estado_display %}</td>
+          <td>{% if p.vigente_desde %}{{ p.vigente_desde|date:"d/m/Y" }} – {{ p.vigente_hasta|date:"d/m/Y" }}{% elif p.motivo_rechazo %}<span class="text-xs text-red-600">{{ p.motivo_rechazo }}</span>{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+<script>
+(function () {
+  var f = document.getElementById('form-pago');
+  if (!f) return;
+  function actualizar() {
+    var tarjeta = f.querySelector('input[name=metodo]:checked').value === 'tarjeta';
+    document.getElementById('campos-tarjeta').classList.toggle('hidden', !tarjeta);
+    document.getElementById('aviso-otro').classList.toggle('hidden', tarjeta);
+  }
+  f.addEventListener('change', actualizar);
+  actualizar();
+  var n = document.getElementById('numero');
+  n.addEventListener('input', function () {
+    n.value = n.value.replace(/\D/g, '').slice(0, 19).replace(/(.{4})/g, '$1 ').trim();
+  });
+})();
+</script>
+{% endblock %}
