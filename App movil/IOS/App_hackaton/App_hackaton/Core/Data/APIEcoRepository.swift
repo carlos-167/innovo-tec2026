@@ -163,6 +163,9 @@ final class APIEcoRepository: EcoRepository {
 
     func detectarMaterial(foto: Data) async throws -> DeteccionMaterial {
         let dto: DeteccionMaterialDTO = try await cliente.subir("ia/detectar-material/", imagen: foto)
+        #if DEBUG
+        print("[IA] Detección: material=\(dto.material) id=\(String(describing: dto.materialId)) confianza=\(dto.confianza)")
+        #endif
         return dto.modelo
     }
 

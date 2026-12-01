@@ -174,3 +174,11 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
 # Modelo con visión para reconocer el material desde la foto de una publicación.
 GROQ_MODEL_VISION = os.getenv("GROQ_MODEL_VISION", "qwen/qwen3.8-27b").strip()
+
+# Mensajes de la app (p. ej. errores de Groq) visibles en la consola y en los logs de Render.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"consola": {"class": "logging.StreamHandler"}},
+    "loggers": {"apps": {"handlers": ["consola"], "level": "INFO"}},
+}
