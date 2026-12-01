@@ -18,7 +18,7 @@ class Rol(models.Model):
     CATALOGO = [
         (SUPERADMIN, "Superadministrador", "Control general de la plataforma"),
         (ADMIN_OPERATIVO, "Administrador operativo", "Publicaciones, participantes y operaciones"),
-        (ADMIN_FINANCIERO, "Administrador financiero", "Cobros, comisiones, facturas y conciliaciones"),
+        (ADMIN_FINANCIERO, "Administrador financiero", "Cobros, comisiones y conciliaciones"),
         (GENERADOR, "Generador", "Publicar recursos disponibles"),
         (COMPRADOR, "Comprador", "Buscar, solicitar y adquirir materiales"),
         (GESTOR, "Gestor", "Recibir y gestionar solicitudes de materiales"),

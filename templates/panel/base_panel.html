@@ -18,7 +18,6 @@
 <a class="enlace-menu {% if ruta == 'finanzas' or ruta == 'finanzas_operacion' or ruta == 'operacion_nueva' %}activo{% endif %}" href="{% url 'panel:finanzas' %}">Operaciones y finanzas</a>
 {% endif %}
 {% if user.is_superuser or 'R01' in user.codigos_rol or 'R03' in user.codigos_rol %}
-<a class="enlace-menu {% if ruta == 'facturas' %}activo{% endif %}" href="{% url 'panel:facturas' %}">Facturas</a>
 <a class="enlace-menu {% if clave == 'tarifas' %}activo{% endif %}" href="{% url 'panel:crud_lista' 'tarifas' %}">Tarifas de comisión</a>
 {% endif %}
 {% if user.is_superuser or 'R01' in user.codigos_rol or 'R09' in user.codigos_rol %}

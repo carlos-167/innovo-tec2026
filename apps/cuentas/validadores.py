@@ -6,7 +6,6 @@ Cada campo se valida en tres capas:
   3. la base de datos (max_length / max_digits de los modelos).
 """
 import re
-import uuid
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -49,14 +48,6 @@ def telefono(valor):
     digitos = re.sub(r"\D", "", valor)
     if not 10 <= len(digitos) <= 15:
         raise ValidationError("El teléfono debe tener entre 10 y 15 dígitos.", code="telefono_largo")
-
-
-def uuid_cfdi(valor):
-    try:
-        if str(uuid.UUID(valor)) != valor.lower():
-            raise ValueError
-    except (ValueError, AttributeError):
-        raise ValidationError("UUID inválido: debe tener el formato 8-4-4-4-12 (36 caracteres).", code="uuid")
 
 
 # --------------------------------------------------------------- reglas por nombre de campo

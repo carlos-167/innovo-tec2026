@@ -164,9 +164,6 @@ REST_FRAMEWORK = {
     "COERCE_DECIMAL_TO_STRING": True,
 }
 
-# Tasa de IVA usada en solicitudes de facturación (confirmar con asesor fiscal)
-IVA_PORCENTAJE = 16
-
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

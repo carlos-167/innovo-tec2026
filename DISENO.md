@@ -80,9 +80,9 @@ global (context processor `contexto_global`): `user`, `es_personal_admin`,
 | `panel/crud_lista.html` | panel | `cfg`, `clave`, `etiquetas`, `filas`, `pagina` |
 | `panel/crud_form.html` | panel | `cfg`, `clave`, `form`, `obj` |
 | `panel/finanzas.html` | panel | `pagina` |
-| `panel/finanzas_operacion.html` | panel | `op`, `comisiones`, `pagos`, `liquidacion`, `facturas`, `historial`, `metodos`, `puede_finanzas`, formularios de acción |
+| `panel/finanzas_operacion.html` | panel | `op`, `comisiones`, `pagos`, `liquidacion`, `historial`, `metodos`, `puede_finanzas`, formularios de acción |
 | `panel/operacion_nueva.html` | panel | `form` |
-| `panel/facturas.html`, `disputas.html`, `bitacora.html` | panel | `pagina` |
+| `disputas.html`, `bitacora.html` | panel | `pagina` |
 
 Para ver el contexto exacto de una pantalla, abrir su vista en
 `apps/panel/views.py` o `apps/portal/views.py` (el `render(...)` final lista
@@ -122,5 +122,4 @@ renderice los campos de Django (`{{ field }}`). Los atributos `maxlength`,
 `min`, `max`, `inputmode` y `data-solo` ya vienen en el HTML; un script al final
 de `base.html` filtra las teclas según `data-solo`. Si el diseño nuevo trae su
 propio `base.html`, debe conservar ese script. La validación real es la del
-servidor. Los campos sueltos que no pasan por un formulario (motivos, referencias,
-UUID del CFDI) se leen con `campo_post()` en las vistas.
+servidor. Los campos sueltos que no pasan por un formulario (motivos, referencias) se leen con `campo_post()` en las vistas.

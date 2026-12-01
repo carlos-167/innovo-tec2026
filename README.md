@@ -1,7 +1,7 @@
 # EcoCircular (Django + Supabase PostgreSQL)
 
 Plataforma web de intermediación y aprovechamiento de recursos: marketplace de residuos y productos reutilizables,
-comisión bilateral, rescate de alimentos, finanzas, facturación y estadísticas de impacto.
+comisión bilateral, rescate de alimentos, finanzas y estadísticas de impacto.
 
 ## Puesta en marcha (Windows / PowerShell)
 
@@ -40,11 +40,11 @@ no están en la web: corresponden a las apps móviles nativas (iOS y Android), q
 
 Panel: estadísticas (filtros + PDF/Excel/CSV), moderación de publicaciones/empresas, usuarios y roles (altas, suspensión,
 permisos), catálogo (categorías, materiales, tarifas de comisión, factores CO₂), operaciones y finanzas (nueva operación,
-avance, cobro de las dos comisiones, pago vía plataforma, liquidación, conciliación), facturas (registro de UUID del CFDI),
+avance, cobro de las dos comisiones, pago vía plataforma, liquidación, conciliación),
 disputas y casos especiales, contenido «Aprende» y bitácora.
 
-Roles: R01 todo · R02 moderación, empresas, disputas, catálogo y operaciones (sin dinero) · R03 operaciones, cobros,
-facturas y tarifas · R09 contenido.
+Roles: R01 todo · R02 moderación, empresas, disputas, catálogo y operaciones (sin dinero) · R03 operaciones, cobros
+y tarifas · R09 contenido.
 
 ## API para las apps móviles
 
@@ -68,7 +68,6 @@ $env:USE_SQLITE = "1"; .\.venv\Scripts\python.exe manage.py test apps.portal app
 ## Pendiente de definir (no inventado en el código)
 
 - Pasarela de pagos (modalidad B): hoy se registran los movimientos a mano; falta integrar un proveedor con soporte de marketplace.
-- Timbrado de CFDI: se registra el UUID que devuelva el PAC; falta la integración por API. El IVA (16 %) es ilustrativo.
 - Las siete decisiones de negocio abiertas (sección 9 del documento): el código sigue la propuesta vigente (comisión sobre cantidad aceptada, porcentajes por parte configurables).
 - Archivos: se guardan en `media/` local; para producción conviene Supabase Storage u otro almacenamiento de objetos.
 - Notificaciones push (FCM) para las apps móviles.

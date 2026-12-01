@@ -2,11 +2,10 @@
 {% load eco %}
 {% block seccion %}
 <div class="mb-4 flex items-center justify-between"><h1 class="titulo-pagina mb-4">Operaciones y finanzas</h1><a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'panel:operacion_nueva' %}">+ Nueva operación</a></div>
-<div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+<div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
   <div class="tarjeta p-5"><p class="kpi-etiqueta">Calculadas</p><p class="kpi-valor">{{ comisiones.calculada|dinero }}</p></div>
   <div class="rounded-2xl bg-amber-50 p-5"><p class="kpi-etiqueta text-amber-800">Exigibles (por cobrar)</p><p class="kpi-valor text-amber-900">{{ comisiones.exigible|dinero }}</p></div>
   <div class="rounded-2xl bg-eco-100/60 p-5"><p class="kpi-etiqueta text-emerald-800">Cobradas</p><p class="kpi-valor text-emerald-900">{{ comisiones.cobrada|dinero }}</p></div>
-  <div class="tarjeta p-5"><p class="kpi-etiqueta">Facturadas</p><p class="kpi-valor">{{ comisiones.facturada|dinero }}</p></div>
 </div>
 <form class="mb-4 flex flex-wrap items-center gap-2 text-sm"><input name="q" maxlength="100" value="{{ q }}" placeholder="Folio o título" class="rounded-lg border px-3 py-2">
   <select name="estado" class="rounded-lg border px-3 py-2"><option value="">Todos los estados</option>{% for v, l in estados %}<option value="{{ v }}" {% if estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>

@@ -115,7 +115,7 @@ class ReglasDeNegocio(Base):
 
 
 class Finanzas(Base):
-    def test_pago_directo_cobro_factura_y_conciliacion(self):
+    def test_pago_directo_cobro_y_conciliacion(self):
         op = self.operacion_completa("950", "950")
         fin.registrar_cobro_comision(op, "generador", "transferencia", "R1", self.fin)
         with self.assertRaises(ErrorNegocio):
@@ -124,11 +124,7 @@ class Finanzas(Base):
             fin.conciliar(op, self.fin)  # falta la comisión del comprador
         fin.registrar_cobro_comision(op, "comprador", "transferencia", "R2", self.fin)
         com = op.comisiones.get(parte="generador")
-        f = fin.solicitar_factura(com, self.fin)
-        self.assertEqual(f.total, f.base + f.iva)
-        fin.registrar_cfdi(f, "12345678-1234-1234-1234-123456789012", self.fin)
-        com.refresh_from_db()
-        self.assertEqual(com.estado, Comision.FACTURADA)
+        self.assertEqual(com.estado, Comision.COBRADA)
         fin.conciliar(op, self.fin)
         fin.finalizar(op, self.fin)
         op.refresh_from_db()
@@ -170,12 +166,11 @@ class Acceso(Base):
         self.assertEqual(self.client.get(reverse("panel:finanzas_operacion", args=[op.pk])).status_code, 200)
         r = self.client.post(reverse("panel:finanzas_accion", args=[op.pk]), {"accion": "cobrar", "parte": "generador"})
         self.assertEqual(r.status_code, 403)
-        self.assertEqual(self.client.get(reverse("panel:facturas")).status_code, 403)
 
     def test_paginas_del_panel_y_exportaciones(self):
         self.operacion_completa("950", "950")
         self.client.force_login(self.admin)
-        for nombre in ["inicio", "moderacion", "empresas", "usuarios", "usuario_crear", "finanzas", "operacion_nueva", "facturas", "disputas", "bitacora"]:
+        for nombre in ["inicio", "moderacion", "empresas", "usuarios", "usuario_crear", "finanzas", "operacion_nueva", "disputas", "bitacora"]:
             self.assertEqual(self.client.get(reverse(f"panel:{nombre}")).status_code, 200, nombre)
         r = self.client.post(reverse("panel:usuario_crear"), {"username": "nuevo", "email": "nuevo@t.test", "password1": "Clave-Segura-123",
                                                               "password2": "Clave-Segura-123", "roles": [Rol.objects.get(codigo="R03").pk]})
@@ -365,11 +360,7 @@ class Validaciones(Base):
 
     def test_validadores_sueltos(self):
         from django.core.exceptions import ValidationError
-        from apps.cuentas.validadores import telefono, uuid_cfdi
-        uuid_cfdi("123e4567-e89b-12d3-a456-426614174000")
-        for malo in ("123", "123e4567e89b12d3a456426614174000", "zzze4567-e89b-12d3-a456-426614174000"):
-            with self.assertRaises(ValidationError):
-                uuid_cfdi(malo)
+        from apps.cuentas.validadores import telefono
         telefono("5512345678")
         with self.assertRaises(ValidationError):
             telefono("55-ABC-1234")
