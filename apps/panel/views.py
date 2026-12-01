@@ -13,7 +13,7 @@ from apps.catalogo.models import Categoria, Material, TarifaComision
 from apps.contenido.models import Articulo
 from apps.cuentas.forms import EstiloMixin
 from apps.cuentas.models import BitacoraAdmin, Empresa, Rol, Usuario
-from apps.cuentas.validadores import REFERENCIA, campo_post, uuid_cfdi
+from apps.cuentas.validadores import REFERENCIA, campo_post
 from apps.cuentas.views import requiere_roles
 from django.core.exceptions import ValidationError
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -21,7 +21,7 @@ from apps.estadisticas import exportes
 from apps.estadisticas.models import FactorAmbiental, Reporte
 from apps.estadisticas.servicios import Filtros, calcular
 from apps.finanzas import services as fin
-from apps.finanzas.models import Factura, Pago
+from apps.finanzas.models import Pago
 from apps.marketplace.models import HistorialPublicacion, Publicacion
 from apps.operaciones import services as ops
 from apps.operaciones.models import Comision, Incidencia, Operacion
@@ -345,8 +345,8 @@ def finanzas(request):
 def finanzas_operacion(request, pk):
     op = get_object_or_404(Operacion.objects.select_related("publicacion__material__categoria", "generador", "comprador", "generador_empresa", "comprador_empresa"), pk=pk)
     return render(request, "panel/finanzas_operacion.html", {
-        "op": op, "comisiones": op.comisiones.prefetch_related("ajustes").select_related("factura"), "pagos": op.pagos.all(),
-        "liquidacion": getattr(op, "liquidacion", None), "facturas": op.facturas.all(), "historial": op.historial.select_related("usuario"),
+        "op": op, "comisiones": op.comisiones.prefetch_related("ajustes"), "pagos": op.pagos.all(),
+        "liquidacion": getattr(op, "liquidacion", None), "historial": op.historial.select_related("usuario"),
         "metodos": Pago.METODOS, "clave": timezone.now().timestamp(), "puede_finanzas": request.user.tiene_rol(*FINANZAS),
         "form_programar": ProgramarForm(), "form_entrega": EntregaForm(initial={"cantidad_entregada": op.cantidad_acordada}),
         "form_confirmar": ConfirmarForm(initial={"cantidad_aceptada": op.cantidad_entregada}), "form_disputa": DisputaForm(),
@@ -375,9 +375,6 @@ def finanzas_accion(request, pk):
             fin.registrar_cobro_comision(op, request.POST.get("parte"), metodo, ref, u)
         elif a == "liquidar":
             fin.liquidar_generador(op, ref, u)
-        elif a == "facturar":
-            com = get_object_or_404(Comision, pk=request.POST.get("comision"), operacion=op)
-            fin.solicitar_factura(com, u)
         elif a == "conciliar":
             fin.conciliar(op, u, notas)
         elif a == "finalizar":
@@ -391,37 +388,6 @@ def finanzas_accion(request, pk):
     except ErrorNegocio as e:
         messages.error(request, str(e))
     return redirect("panel:finanzas_operacion", pk=op.pk)
-
-
-@requiere_roles(*FINANZAS)
-def facturas(request):
-    qs = Factura.objects.select_related("operacion")
-    estado = request.GET.get("estado", "")
-    if estado:
-        qs = qs.filter(estado=estado)
-    return render(request, "panel/facturas.html", {"pagina": _pag(request, qs), "estados": Factura.ESTADOS, "estado": estado})
-
-
-@requiere_roles(*FINANZAS)
-@require_POST
-def factura_cfdi(request, pk):
-    fac = get_object_or_404(Factura, pk=pk)
-    uuid = request.POST.get("uuid", "").strip()
-    try:
-        campo_post(request, "uuid", 36, "UUID del CFDI", requerido=True, validadores=(uuid_cfdi,))
-        errores = []
-    except ValidationError as e:
-        errores = e.messages
-    if errores:
-        messages.error(request, errores[0])
-    else:
-        try:
-            fin.registrar_cfdi(fac, uuid, request.user, request.FILES.get("xml"), request.FILES.get("pdf"))
-            BitacoraAdmin.registrar(request.user, "CFDI registrado", fac, uuid)
-            messages.success(request, "CFDI registrado. La comisión quedó como facturada.")
-        except ErrorNegocio as e:
-            messages.error(request, str(e))
-    return redirect("panel:facturas")
 
 
 # ------------------------------------------------------------ disputas y bitácora

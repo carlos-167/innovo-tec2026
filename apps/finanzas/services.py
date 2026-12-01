@@ -1,4 +1,4 @@
-"""Cobros, liquidaciones, facturación y conciliación (MF-07, MF-08)."""
+"""Cobros, liquidaciones y conciliación (MF-07, MF-08)."""
 from decimal import Decimal
 
 from django.conf import settings
@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.operaciones.models import Comision, Operacion, redondear
 from apps.operaciones.services import ErrorNegocio, cambiar_estado
 
-from .models import Conciliacion, Factura, Liquidacion, Pago
+from .models import Conciliacion, Liquidacion, Pago
 
 
 def _crear_pago(op, concepto, monto, metodo, referencia, clave, usuario):
@@ -73,47 +73,6 @@ def liquidar_generador(op, referencia, usuario):
         com.estado = Comision.COBRADA  # se descuenta del pago al generador
         com.save(update_fields=["estado"])
     return liq
-
-
-def _datos_receptor(op, parte):
-    if parte == "generador":
-        user, emp = op.generador, op.generador_empresa
-    else:
-        user, emp = op.comprador, op.comprador_empresa
-    return user, emp, (emp.nombre if emp else user.nombre_visible), (emp.rfc if emp else "")
-
-
-@transaction.atomic
-def solicitar_factura(com, usuario):
-    """RF-033: crea la solicitud de facturación de una comisión ya cobrada."""
-    if com.estado != Comision.COBRADA:
-        raise ErrorNegocio("Solo se solicita factura de comisiones cobradas.")
-    if Factura.objects.filter(comision=com).exists():
-        raise ErrorNegocio("Esta comisión ya tiene una solicitud de factura.")
-    user, emp, nombre, rfc = _datos_receptor(com.operacion, com.parte)
-    base = com.monto
-    iva = redondear(base * Decimal(settings.IVA_PORCENTAJE) / 100)
-    return Factura.objects.create(
-        operacion=com.operacion, comision=com, concepto=f"Comisión del {com.parte} · {com.operacion.folio}",
-        receptor_usuario=user, receptor_empresa=emp, receptor_nombre=nombre, receptor_rfc=rfc,
-        base=base, iva=iva, total=base + iva, estado=Factura.PENDIENTE,
-    )
-
-
-@transaction.atomic
-def registrar_cfdi(factura, uuid, usuario, xml=None, pdf=None):
-    """RF-035/036: se registra el UUID emitido por el PAC. Una factura emitida nunca se elimina."""
-    if factura.estado in (Factura.CANCELADA, Factura.SUSTITUIDA):
-        raise ErrorNegocio("Esta factura está cancelada o sustituida.")
-    factura.uuid_cfdi = uuid
-    factura.estado = Factura.EMITIDA
-    if xml:
-        factura.xml = xml
-    if pdf:
-        factura.pdf = pdf
-    factura.save()
-    if factura.comision_id:
-        Comision.objects.filter(pk=factura.comision_id, estado=Comision.COBRADA).update(estado=Comision.FACTURADA)
 
 
 @transaction.atomic

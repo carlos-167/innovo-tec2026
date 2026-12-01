@@ -24,9 +24,6 @@
         <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="flex flex-wrap items-center gap-2">{% csrf_token %}<input type="hidden" name="accion" value="cobrar"><input type="hidden" name="parte" value="{{ c.parte }}">
           <select name="metodo" class="rounded border px-2 py-1">{% for v, l in metodos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><input name="referencia" maxlength="120" data-solo="referencia" placeholder="Referencia" class="rounded border px-2 py-1"><button class="rounded-lg bg-eco-600 px-3 py-1 text-white">Registrar cobro</button></form>
         {% endif %}
-        {% if puede_finanzas and c.estado == 'cobrada' and not c.factura %}
-        <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="facturar"><input type="hidden" name="comision" value="{{ c.pk }}"><button class="rounded-lg bg-eco-600 px-3 py-1 text-white">Solicitar factura</button></form>
-        {% endif %}
       </div></div>
     {% empty %}<p class="text-slate-500">{% if op.genera_comision %}Sin comisiones vigentes.{% else %}Donaciones e intercambios no generan comisión automática (RN-006, RN-007).{% endif %}</p>{% endfor %}</div>
 </div>
@@ -46,10 +43,7 @@
 
 <div class="mt-4 grid gap-4 lg:grid-cols-2">
   <div class="tarjeta p-5 text-sm"><h2 class="mb-3 text-base font-extrabold">Pagos registrados</h2>
-    {% for p in pagos %}<p class="border-b py-1">{{ p.fecha|date:"d/m/Y H:i" }} · {{ p.get_concepto_display }} · <b>{{ p.monto|dinero }}</b> · {{ p.get_metodo_display }} {{ p.referencia }}</p>{% empty %}<p class="text-slate-500">Sin pagos.</p>{% endfor %}
-    <h2 class="mb-2 mt-5 font-semibold">Facturas</h2>
-    {% for f in facturas %}<p class="border-b py-1">{{ f.concepto }} · {{ f.total|dinero }} {% badge f.estado f.get_estado_display %}</p>{% empty %}<p class="text-slate-500">Sin facturas.</p>{% endfor %}
-    <a class="mt-2 inline-block text-eco-700 underline" href="{% url 'panel:facturas' %}">Ir a facturas →</a></div>
+    {% for p in pagos %}<p class="border-b py-1">{{ p.fecha|date:"d/m/Y H:i" }} · {{ p.get_concepto_display }} · <b>{{ p.monto|dinero }}</b> · {{ p.get_metodo_display }} {{ p.referencia }}</p>{% empty %}<p class="text-slate-500">Sin pagos.</p>{% endfor %}</div>
   <div class="tarjeta p-5 text-sm"><h2 class="mb-3 text-base font-extrabold">Cierre</h2>
     {% if puede_finanzas and op.estado == 'en_confirmacion' %}
     <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="space-y-2">{% csrf_token %}<input type="hidden" name="accion" value="conciliar"><input name="notas" maxlength="250" data-solo="libre" placeholder="Notas de conciliación" class="w-full rounded border px-2 py-1.5"><button class="rounded-lg bg-eco-600 px-4 py-1.5 text-white">Conciliar operación</button><p class="kpi-etiqueta">Requiere comisiones cobradas{% if op.modalidad_cobro == 'plataforma' %} y liquidación al generador{% endif %}.</p></form>
