@@ -43,7 +43,7 @@ class Command(BaseCommand):
             if u:
                 return u
             clave = secrets.token_urlsafe(9)
-            u = Usuario.objects.create_user(username=username, email=f"{username}@demo.ecocircular.test", password=clave,
+            u = Usuario.objects.create_user(username=username, email=f"{username}@demo.luma.test", password=clave,
                                             first_name=nombre, last_name=apellido)
             u.roles.add(*Rol.objects.filter(codigo__in=roles))
             credenciales.append((username, clave))

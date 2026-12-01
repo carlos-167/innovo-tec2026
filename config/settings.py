@@ -1,4 +1,4 @@
-"""Configuración de EcoCircular (Django + PostgreSQL en Supabase)."""
+"""Configuración de LÜMA (Django + PostgreSQL en Supabase)."""
 import os
 from pathlib import Path
 

@@ -15,12 +15,14 @@
   </div>
 </div>
 
+{% if user.is_superuser or 'R01' in user.codigos_rol or 'R02' in user.codigos_rol %}
 <div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
   <a href="{% url 'panel:moderacion' %}" class="rounded-2xl bg-amber-50 p-4 text-base hover:shadow"><b>{{ pendientes.publicaciones }}</b> publicaciones por aprobar</a>
   <a href="{% url 'panel:moderacion' %}" class="rounded-2xl bg-amber-50 p-4 text-base hover:shadow"><b>{{ pendientes.alimentos }}</b> alimentos por validar</a>
   <a href="{% url 'panel:empresas' %}" class="rounded-2xl bg-amber-50 p-4 text-base hover:shadow"><b>{{ pendientes.empresas }}</b> empresas por verificar</a>
   <a href="{% url 'panel:disputas' %}" class="rounded-2xl bg-red-50 p-4 text-base hover:shadow"><b>{{ pendientes.disputas }}</b> disputas abiertas</a>
 </div>
+{% endif %}
 
 <form method="get" class="mb-6 grid gap-2 tarjeta p-4 text-sm sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
   <label>Desde<input type="date" name="desde" value="{{ f.desde }}" class="mt-1 w-full rounded-lg border px-2 py-1.5"></label>

@@ -51,7 +51,7 @@ def registrar_cobro_comision(op, parte, metodo, referencia, usuario):
 
 @transaction.atomic
 def liquidar_generador(op, referencia, usuario):
-    """Descuenta la comisión del generador y libera el resto (el dinero recibido no es ingreso de EcoCircular)."""
+    """Descuenta la comisión del generador y libera el resto (el dinero recibido no es ingreso de LÜMA)."""
     op = Operacion.objects.select_for_update().get(pk=op.pk)
     liq = getattr(op, "liquidacion", None)
     if liq is None:

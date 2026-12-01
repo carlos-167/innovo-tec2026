@@ -4,13 +4,16 @@
 <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
 {% for field in form %}
   <div class="{% if field.field.widget.input_type == 'textarea' or field.name == 'descripcion' or field.name == 'cuerpo' or field.name == 'mensaje' or field.name == 'roles' %}sm:col-span-2 xl:col-span-3{% endif %}">
-    {% if field.field.widget.input_type == 'checkbox' %}
+    {% if field.field.widget.allow_multiple_selected and field.field.widget.input_type == 'checkbox' %}
+      <p class="mb-2 block text-sm font-medium text-slate-700">{{ field.label }}{% if field.field.required %}<span class="text-red-500"> *</span>{% endif %}</p>
+      <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{% for opt in field %}<label class="flex items-center gap-2 rounded-lg bg-arena px-3 py-2 text-sm">{{ opt.tag }} {{ opt.choice_label }}</label>{% endfor %}</div>
+    {% elif field.field.widget.input_type == 'checkbox' %}
       <label class="flex items-center gap-2 text-sm font-medium text-slate-700">{{ field }} {{ field.label }}</label>
     {% else %}
       <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium text-slate-700">{{ field.label }}{% if field.field.required %}<span class="text-red-500"> *</span>{% endif %}</label>
       {{ field }}
     {% endif %}
-    {% if field.help_text %}<p class="mt-1 text-xs text-slate-500">{{ field.help_text }}</p>{% endif %}
+    {% if field.help_text %}<div class="ayuda">{{ field.help_text }}</div>{% endif %}
     {% for e in field.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}
   </div>
 {% endfor %}
