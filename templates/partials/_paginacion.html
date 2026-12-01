@@ -1,10 +1,15 @@
 {% load eco %}
 {% if pagina.paginator.num_pages > 1 %}
-<nav class="mt-4 flex items-center justify-between text-sm">
-  <span class="text-slate-500">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} registros</span>
-  <span class="flex gap-2">
-    {% if pagina.has_previous %}<a class="rounded border bg-white px-3 py-1 hover:bg-slate-100" href="?pagina={{ pagina.previous_page_number }}{% qs_sin_pagina %}">Anterior</a>{% endif %}
-    {% if pagina.has_next %}<a class="rounded border bg-white px-3 py-1 hover:bg-slate-100" href="?pagina={{ pagina.next_page_number }}{% qs_sin_pagina %}">Siguiente</a>{% endif %}
+<nav class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+  <span class="text-tinta/60">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} registros</span>
+  <span class="flex items-center gap-1.5">
+    {% if pagina.has_previous %}<a class="pag-btn" aria-label="Anterior" href="?pagina={{ pagina.previous_page_number }}{% qs_sin_pagina %}">&lsaquo;</a>{% endif %}
+    {% for n in pagina.paginator.page_range %}
+      {% if n == pagina.number %}<span class="pag-btn activo">{{ n }}</span>
+      {% elif n == 1 or n == pagina.paginator.num_pages or n >= pagina.number|add:"-2" and n <= pagina.number|add:"2" %}<a class="pag-btn" href="?pagina={{ n }}{% qs_sin_pagina %}">{{ n }}</a>
+      {% elif n == pagina.number|add:"-3" or n == pagina.number|add:"3" %}<span class="px-1 text-tinta/50">…</span>{% endif %}
+    {% endfor %}
+    {% if pagina.has_next %}<a class="pag-btn" aria-label="Siguiente" href="?pagina={{ pagina.next_page_number }}{% qs_sin_pagina %}">&rsaquo;</a>{% endif %}
   </span>
 </nav>
 {% endif %}

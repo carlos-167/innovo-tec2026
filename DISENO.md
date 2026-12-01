@@ -39,6 +39,8 @@ así que se puede migrar pantalla por pantalla. Para producción, ejecutar
 
 | Archivo | Para qué sirve |
 | --- | --- |
+| `base.html` | Estructura de la app: barra lateral (bloque `menu`), barra superior y contenido (bloque `content`). Las páginas sin menú (registro, aviso de acceso) usan `base_publica.html`; el login (`cuentas/login.html`) define su propia pantalla dividida. |
+| `partials/_logo.html` | Marca (logo y nombre). Se cambia solo aquí. |
 | `partials/_tema.html` | Único lugar donde se carga Tailwind (CDN), su paleta `eco` y `tema.css`. Si el diseño nuevo trae su propio CSS, se cambia aquí. |
 | `static/css/tema.css` | Variables de color/tipografía/ancho y la clase `.contenedor`. |
 | `partials/_form.html` | Dibuja cualquier formulario de Django (rejilla, etiquetas, errores). |
@@ -51,7 +53,7 @@ es el único sitio en Python que hay que ajustar.
 
 ## 4. Plantillas y su contexto
 
-Todas heredan de `base.html` (bloques `title`, `head`, `content`); las del panel y de la zona de empresa usan además el bloque `seccion`. Contexto
+Todas heredan de `base.html` (bloques `title`, `head`, `menu`, `content`); las del panel y de la zona de empresa usan además el bloque `seccion`. Contexto
 global (context processor `contexto_global`): `user`, `es_personal_admin`,
 `empresas_usuario`, `messages`. La paginación llega como `pagina`
 (objeto `Page` de Django) y se pinta con `partials/_paginacion.html`.
@@ -111,3 +113,14 @@ $env:USE_SQLITE="1"; .\.venv\Scripts\python.exe manage.py test apps.portal
 
 Las pruebas validan que cada pantalla responda y muestre su contenido con los
 roles correctos; si el diseño nuevo las rompe, indican qué plantilla falla.
+
+## 7. Validación de campos
+
+Las reglas viven en `apps/cuentas/validadores.py` y se aplican por nombre de
+campo desde `EstiloMixin`, así que un diseño nuevo no las pierde mientras
+renderice los campos de Django (`{{ field }}`). Los atributos `maxlength`,
+`min`, `max`, `inputmode` y `data-solo` ya vienen en el HTML; un script al final
+de `base.html` filtra las teclas según `data-solo`. Si el diseño nuevo trae su
+propio `base.html`, debe conservar ese script. La validación real es la del
+servidor. Los campos sueltos que no pasan por un formulario (motivos, referencias,
+UUID del CFDI) se leen con `campo_post()` en las vistas.

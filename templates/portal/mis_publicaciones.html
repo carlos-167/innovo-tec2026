@@ -2,17 +2,17 @@
 {% load eco %}
 {% block seccion %}
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-  <h1 class="text-xl font-bold">Mis publicaciones</h1>
+  <h1 class="titulo-pagina mb-4">Mis publicaciones</h1>
   <a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'portal:publicacion_crear' %}">+ Nueva</a>
 </div>
 <form class="mb-4 flex flex-wrap gap-2 text-sm">
-  <input name="q" value="{{ q }}" placeholder="Buscar por título" class="rounded-lg border px-3 py-2">
+  <input name="q" maxlength="100" value="{{ q }}" placeholder="Buscar por título" class="rounded-lg border px-3 py-2">
   <select name="estado" class="rounded-lg border px-3 py-2"><option value="">Todos los estados</option>{% for v, l in estados %}<option value="{{ v }}" {% if estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-  <button class="rounded-lg bg-slate-800 px-4 py-2 text-white">Filtrar</button>
+  <button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Filtrar</button>
 </form>
-<div class="overflow-x-auto rounded-xl border bg-white">
+<div class="overflow-x-auto tarjeta">
 <table class="w-full text-left text-sm">
-  <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-2">Título</th><th>Titular</th><th>Cantidad</th><th>Reservada</th><th>Estado</th><th></th></tr></thead>
+  <thead class="tabla-cab"><tr><th class="px-4 py-2">Título</th><th>Titular</th><th>Cantidad</th><th>Reservada</th><th>Estado</th><th></th></tr></thead>
   <tbody class="divide-y">
   {% for p in pagina %}
     <tr>
@@ -22,11 +22,11 @@
       <td>{{ p.cantidad_reservada|num }}</td>
       <td>{% badge p.estado p.get_estado_display %}{% if p.motivo_rechazo %}<br><span class="text-xs text-red-600">{{ p.motivo_rechazo }}</span>{% endif %}</td>
       <td class="space-x-1 whitespace-nowrap px-2 text-right">
-        <a class="rounded border px-2 py-1 text-xs hover:bg-slate-50" href="{% url 'portal:publicacion_editar' p.pk %}">Editar</a>
+        <a class="rounded border px-3 py-1.5 text-sm hover:bg-arena" href="{% url 'portal:publicacion_editar' p.pk %}">Editar</a>
         <form class="inline" method="post" action="{% url 'portal:publicacion_accion' p.pk %}">{% csrf_token %}
-          {% if p.estado == 'publicada' or p.estado == 'reservada_parcial' %}<button name="accion" value="pausar" class="rounded border px-2 py-1 text-xs hover:bg-slate-50">Pausar</button>{% endif %}
-          {% if p.estado == 'pausada' %}<button name="accion" value="reanudar" class="rounded border px-2 py-1 text-xs hover:bg-slate-50">Reanudar</button>{% endif %}
-          {% if p.estado == 'publicada' or p.estado == 'pausada' or p.estado == 'agotada' or p.estado == 'reservada_parcial' %}<button name="accion" value="finalizar" class="rounded border px-2 py-1 text-xs text-red-700 hover:bg-red-50" onclick="return confirm('¿Finalizar esta publicación?')">Finalizar</button>{% endif %}
+          {% if p.estado == 'publicada' or p.estado == 'reservada_parcial' %}<button name="accion" value="pausar" class="rounded border px-3 py-1.5 text-sm hover:bg-arena">Pausar</button>{% endif %}
+          {% if p.estado == 'pausada' %}<button name="accion" value="reanudar" class="rounded border px-3 py-1.5 text-sm hover:bg-arena">Reanudar</button>{% endif %}
+          {% if p.estado == 'publicada' or p.estado == 'pausada' or p.estado == 'agotada' or p.estado == 'reservada_parcial' %}<button name="accion" value="finalizar" class="rounded border px-3 py-1.5 text-sm text-red-700 hover:bg-red-50" onclick="return confirm('¿Finalizar esta publicación?')">Finalizar</button>{% endif %}
         </form>
       </td>
     </tr>

@@ -1,8 +1,8 @@
 {% extends "panel/base_panel.html" %}
 {% block seccion %}
 <a href="{% url 'panel:usuarios' %}" class="text-sm text-slate-500 hover:underline">← Usuarios</a>
-<h1 class="mb-4 mt-2 text-xl font-bold">{% if u %}{{ u.nombre_visible }} <span class="text-sm font-normal text-slate-400">@{{ u.username }}</span>{% else %}Nuevo usuario{% endif %}</h1>
-<form method="post" class="max-w-5xl rounded-xl border bg-white p-6">{% csrf_token %}
+<h1 class="titulo-pagina mb-4">{% if u %}{{ u.nombre_visible }} <span class="text-sm font-normal text-slate-400">@{{ u.username }}</span>{% else %}Nuevo usuario{% endif %}</h1>
+<form method="post" class="max-w-7xl tarjeta p-6">{% csrf_token %}
   {% include "partials/_form.html" %}
   <p class="mt-3 text-xs text-slate-500">Desmarca «Cuenta activa» para suspender. Los roles definen los permisos (R01 superadmin, R02 operativo, R03 financiero, R09 editor…).</p>
   <button class="mt-4 rounded-lg bg-eco-600 px-5 py-2 text-white hover:bg-eco-700">Guardar</button>

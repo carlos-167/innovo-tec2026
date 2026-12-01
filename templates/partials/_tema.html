@@ -1,13 +1,17 @@
-{% load static %}{# Único punto donde se cargan estilos y la configuración de Tailwind. #}
+{% load static %}{# Único punto donde se cargan fuentes, estilos y la configuración de Tailwind. #}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
-  tailwind.config = { theme: { extend: { colors: { eco: {
-    50:  'rgb(var(--eco-50) / <alpha-value>)',
-    100: 'rgb(var(--eco-100) / <alpha-value>)',
-    600: 'rgb(var(--eco-600) / <alpha-value>)',
-    700: 'rgb(var(--eco-700) / <alpha-value>)',
-    800: 'rgb(var(--eco-800) / <alpha-value>)',
-    900: 'rgb(var(--eco-900) / <alpha-value>)'
-  } } } } }
+  const c = (v) => `rgb(var(--${v}) / <alpha-value>)`;
+  tailwind.config = { theme: { extend: {
+    fontFamily: { sans: ['Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+    borderColor: { DEFAULT: c('linea') },
+    colors: {
+      eco: { 50: c('eco-50'), 100: c('eco-100'), 600: c('eco-600'), 700: c('eco-700'), 800: c('eco-800'), 900: c('eco-900') },
+      bosque: c('bosque'), crema: c('crema'), arena: c('arena'), menta: c('menta'), naranja: c('naranja'), tinta: c('tinta')
+    }
+  } } }
 </script>
 <link rel="stylesheet" href="{% static 'css/tema.css' %}">

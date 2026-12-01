@@ -13,7 +13,10 @@ from apps.catalogo.models import Categoria, Material, TarifaComision
 from apps.contenido.models import Articulo
 from apps.cuentas.forms import EstiloMixin
 from apps.cuentas.models import BitacoraAdmin, Empresa, Rol, Usuario
+from apps.cuentas.validadores import REFERENCIA, campo_post, uuid_cfdi
 from apps.cuentas.views import requiere_roles
+from django.core.exceptions import ValidationError
+from django.utils.http import url_has_allowed_host_and_scheme
 from apps.estadisticas import exportes
 from apps.estadisticas.models import FactorAmbiental, Reporte
 from apps.estadisticas.servicios import Filtros, calcular
@@ -91,9 +94,10 @@ def moderar_publicacion(request, pk):
         pub.estado, pub.motivo_rechazo = Publicacion.PUBLICADA, ""
         desc = "Aprobada por moderación"
     else:
-        motivo = request.POST.get("motivo", "").strip()
-        if not motivo:
-            messages.error(request, "Indica el motivo del rechazo.")
+        try:
+            motivo = campo_post(request, "motivo", 250, "Motivo del rechazo", requerido=True)
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
             return redirect("panel:moderacion")
         pub.estado, pub.motivo_rechazo = Publicacion.RECHAZADA, motivo
         desc = f"Rechazada: {motivo}"
@@ -115,7 +119,12 @@ def moderar_alimento(request, pk):
         a.estado, a.motivo_rechazo = PublicacionAlimento.PUBLICADA, ""
         desc = "aprobado"
     else:
-        a.estado, a.motivo_rechazo = PublicacionAlimento.RECHAZADA, request.POST.get("motivo", "No cumple los controles de seguridad")
+        try:
+            motivo = campo_post(request, "motivo", 250, "Motivo del rechazo") or "No cumple los controles de seguridad"
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
+            return redirect("panel:moderacion")
+        a.estado, a.motivo_rechazo = PublicacionAlimento.RECHAZADA, motivo
         desc = "rechazado"
     a.save()
     BitacoraAdmin.registrar(request.user, "Moderación de alimento", a, desc)
@@ -149,12 +158,20 @@ def verificar_empresa(request, pk):
     nuevo = request.POST.get("estado")
     if nuevo not in dict(Empresa.ESTADOS):
         raise Http404
+    destino = request.POST.get("next") or ""
+    if not url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        destino = ""
+    try:
+        motivo = campo_post(request, "motivo", 250, "Motivo", requerido=nuevo in (Empresa.RECHAZADA, Empresa.SUSPENDIDA))
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+        return redirect(destino or "panel:empresas")
     emp.estado_verificacion = nuevo
-    emp.motivo_rechazo = request.POST.get("motivo", "") if nuevo in (Empresa.RECHAZADA, Empresa.SUSPENDIDA) else ""
+    emp.motivo_rechazo = motivo if nuevo in (Empresa.RECHAZADA, Empresa.SUSPENDIDA) else ""
     emp.save()
     BitacoraAdmin.registrar(request.user, "Verificación de empresa", emp, f"→ {emp.get_estado_verificacion_display()}")
     messages.success(request, f"{emp.nombre}: {emp.get_estado_verificacion_display().lower()}.")
-    return redirect(request.POST.get("next") or "panel:empresas")
+    return redirect(destino or "panel:empresas")
 
 
 # ------------------------------------------------------------ usuarios y roles
@@ -165,6 +182,12 @@ class UsuarioAdminForm(EstiloMixin, forms.ModelForm):
         model = Usuario
         fields = ("first_name", "last_name", "email", "telefono", "roles", "contacto_verificado", "is_active", "suspendido_motivo")
         labels = {"is_active": "Cuenta activa", "suspendido_motivo": "Motivo de suspensión"}
+
+    def clean(self):
+        d = super().clean()
+        if d.get("is_active") is False and not (d.get("suspendido_motivo") or "").strip():
+            self.add_error("suspendido_motivo", "Indica el motivo para suspender la cuenta.")
+        return d
 
 
 class UsuarioNuevoForm(EstiloMixin, UserCreationForm):
@@ -337,8 +360,15 @@ def finanzas_accion(request, pk):
     a, u = request.POST.get("accion"), request.user
     if a not in ACCIONES_OPERATIVAS and not u.tiene_rol(*FINANZAS):
         raise PermissionDenied
-    metodo, ref = request.POST.get("metodo", "transferencia"), request.POST.get("referencia", "")
     try:
+        metodo = request.POST.get("metodo", "transferencia")
+        if metodo not in dict(Pago.METODOS):
+            raise ErrorNegocio("Método de pago no válido.")
+        try:
+            ref = campo_post(request, "referencia", 120, "Referencia", validadores=(REFERENCIA,))
+            notas = campo_post(request, "notas", 250, "Notas")
+        except ValidationError as e:
+            raise ErrorNegocio(e.messages[0])
         if a == "pago_material":
             fin.registrar_pago_material(op, metodo, ref, u, request.POST.get("clave", ""))
         elif a == "cobrar":
@@ -349,7 +379,7 @@ def finanzas_accion(request, pk):
             com = get_object_or_404(Comision, pk=request.POST.get("comision"), operacion=op)
             fin.solicitar_factura(com, u)
         elif a == "conciliar":
-            fin.conciliar(op, u, request.POST.get("notas", ""))
+            fin.conciliar(op, u, notas)
         elif a == "finalizar":
             fin.finalizar(op, u)
         elif a in ACCIONES_OPERATIVAS:
@@ -377,8 +407,13 @@ def facturas(request):
 def factura_cfdi(request, pk):
     fac = get_object_or_404(Factura, pk=pk)
     uuid = request.POST.get("uuid", "").strip()
-    if len(uuid) < 30:
-        messages.error(request, "Captura el UUID que devolvió el PAC.")
+    try:
+        campo_post(request, "uuid", 36, "UUID del CFDI", requerido=True, validadores=(uuid_cfdi,))
+        errores = []
+    except ValidationError as e:
+        errores = e.messages
+    if errores:
+        messages.error(request, errores[0])
     else:
         try:
             fin.registrar_cfdi(fac, uuid, request.user, request.FILES.get("xml"), request.FILES.get("pdf"))
@@ -403,7 +438,11 @@ def disputas(request):
 @require_POST
 def disputa_resolver(request, pk):
     inc = get_object_or_404(Incidencia, pk=pk)
-    resol = request.POST.get("resolucion", "").strip()
+    try:
+        resol = campo_post(request, "resolucion", 1000, "Resolución")
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+        return redirect("panel:disputas")
     if inc.estado in (Incidencia.RESUELTA, Incidencia.RECHAZADA):
         messages.info(request, "Esta incidencia ya está cerrada.")
     elif request.POST.get("accion") == "revision":
@@ -447,7 +486,11 @@ def _avance_operacion(request, op, accion):
             raise ErrorNegocio(f.errors.as_text())
         ops.confirmar_recepcion(op, f.cleaned_data["cantidad_aceptada"], f.cleaned_data["cantidad_aprovechada"], u)
     elif accion == "cancelar":
-        ops.cancelar(op, u, request.POST.get("motivo", ""))
+        try:
+            motivo = campo_post(request, "motivo", 250, "Motivo de cancelación", requerido=True)
+        except ValidationError as e:
+            raise ErrorNegocio(e.messages[0])
+        ops.cancelar(op, u, motivo)
     elif accion == "disputa":
         f = DisputaForm(request.POST)
         if not f.is_valid():

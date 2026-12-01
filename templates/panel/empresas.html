@@ -1,11 +1,11 @@
 {% extends "panel/base_panel.html" %}
 {% load eco %}
 {% block seccion %}
-<h1 class="mb-4 text-xl font-bold">Empresas</h1>
-<form class="mb-4 flex flex-wrap gap-2 text-sm"><input name="q" value="{{ q }}" placeholder="Razón social o RFC" class="rounded-lg border px-3 py-2">
-  <select name="estado" class="rounded-lg border px-3 py-2"><option value="">Todos los estados</option>{% for v, l in estados %}<option value="{{ v }}" {% if estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><button class="rounded-lg bg-slate-800 px-4 py-2 text-white">Filtrar</button></form>
-<div class="overflow-x-auto rounded-xl border bg-white"><table class="w-full text-left text-sm">
-<thead class="border-b bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-2">Empresa</th><th>RFC</th><th>Ubicación</th><th>Miembros</th><th>Estado</th><th></th></tr></thead><tbody class="divide-y">
+<h1 class="titulo-pagina mb-4">Empresas</h1>
+<form class="mb-4 flex flex-wrap gap-2 text-sm"><input name="q" maxlength="100" value="{{ q }}" placeholder="Razón social o RFC" class="rounded-lg border px-3 py-2">
+  <select name="estado" class="rounded-lg border px-3 py-2"><option value="">Todos los estados</option>{% for v, l in estados %}<option value="{{ v }}" {% if estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Filtrar</button></form>
+<div class="overflow-x-auto tarjeta"><table class="w-full text-left text-sm">
+<thead class="tabla-cab"><tr><th class="px-4 py-2">Empresa</th><th>RFC</th><th>Ubicación</th><th>Miembros</th><th>Estado</th><th></th></tr></thead><tbody class="divide-y">
 {% for e in pagina %}<tr><td class="px-4 py-3 font-medium">{{ e.nombre }}</td><td>{{ e.rfc }}</td><td>{{ e.municipio }} {{ e.estado_geo }}</td><td>{{ e.n_miembros }}</td><td>{% badge e.estado_verificacion e.get_estado_verificacion_display %}</td><td class="px-2"><a class="text-eco-700 underline" href="{% url 'panel:empresa_detalle' e.pk %}">Revisar</a></td></tr>
 {% empty %}<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Sin empresas.</td></tr>{% endfor %}</tbody></table></div>
 {% include "partials/_paginacion.html" %}

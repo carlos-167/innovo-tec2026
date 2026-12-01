@@ -1,18 +1,18 @@
 {% extends "panel/base_panel.html" %}
 {% load eco %}
 {% block seccion %}
-<h1 class="mb-4 text-xl font-bold">Disputas y casos especiales</h1>
+<h1 class="titulo-pagina mb-4">Disputas y casos especiales</h1>
 <div class="mb-4 flex flex-wrap gap-2 text-sm">{% for v, l in estados %}<a href="?estado={{ v }}" class="rounded-full border px-3 py-1 {% if estado == v %}bg-eco-600 text-white{% else %}bg-white{% endif %}">{{ l }}</a>{% endfor %}<a href="?estado=" class="rounded-full border bg-white px-3 py-1">Todas</a></div>
 <div class="space-y-3">
 {% for i in pagina %}
-  <div class="rounded-xl border bg-white p-4 text-sm">
+  <div class="tarjeta p-4 text-sm">
     <div class="flex flex-wrap items-center justify-between gap-2"><b>#{{ i.pk }} · {{ i.get_tipo_display }}</b> {% badge i.estado i.get_estado_display %}</div>
     <p class="text-slate-500">Operación <a class="text-eco-700 underline" href="{% url 'panel:finanzas_operacion' i.operacion.pk %}">{{ i.operacion.folio }}</a> · abierta por {{ i.abierta_por.nombre_visible }} · {{ i.creada|date:"d/m/Y H:i" }}</p>
     <p class="mt-1">{{ i.descripcion }}</p>
     {% if i.resolucion %}<p class="mt-1 text-emerald-800">Resolución: {{ i.resolucion }}</p>{% endif %}
     {% if i.estado == 'abierta' or i.estado == 'en_revision' %}
     <form method="post" action="{% url 'panel:disputa_resolver' i.pk %}" class="mt-3 space-y-2">{% csrf_token %}
-      <textarea name="resolucion" rows="2" placeholder="Resolución del caso" class="w-full rounded-lg border px-3 py-2"></textarea>
+      <textarea name="resolucion" maxlength="1000" required rows="2" placeholder="Resolución del caso" class="w-full rounded-lg border px-3 py-2"></textarea>
       <div class="flex flex-wrap gap-2">
         <button name="accion" value="reanudar" class="rounded-lg bg-eco-600 px-4 py-1.5 text-white">Resolver y reanudar operación</button>
         <button name="accion" value="cancelar" class="rounded-lg border px-4 py-1.5 text-red-700" onclick="return confirm('¿Cancelar la operación?')">Resolver y cancelar operación</button>
@@ -20,7 +20,7 @@
       </div></form>
     {% endif %}
   </div>
-{% empty %}<p class="rounded-xl border bg-white p-8 text-center text-slate-500">No hay disputas en este estado.</p>{% endfor %}
+{% empty %}<p class="tarjeta p-8 text-center text-slate-500">No hay disputas en este estado.</p>{% endfor %}
 </div>
 {% include "partials/_paginacion.html" %}
 {% endblock %}

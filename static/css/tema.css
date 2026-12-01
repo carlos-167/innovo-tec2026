@@ -1,33 +1,203 @@
 /*
-  Tokens visuales de EcoCircular.
-  Un diseño nuevo normalmente solo necesita cambiar estos valores (o
-  reemplazar este archivo desde temas/<nombre>/static/css/tema.css).
+  Sistema visual de EcoCircular (estilo de las pantallas de referencia).
+  Cambiar los tokens de :root basta para re-colorear toda la web; un diseño
+  distinto puede reemplazar este archivo desde temas/<nombre>/static/css/.
   Los colores van como "R G B" para que Tailwind pueda aplicar opacidad.
 */
 :root {
-  --eco-50: 236 253 245;
-  --eco-100: 209 250 229;
-  --eco-600: 5 150 105;
-  --eco-700: 4 120 87;
-  --eco-800: 6 95 70;
-  --eco-900: 6 78 59;
+  /* Marca */
+  --eco-50: 240 250 234;
+  --eco-100: 201 242 192;
+  --eco-600: 38 59 51;     /* verde bosque: botones y acentos principales */
+  --eco-700: 29 46 39;
+  --eco-800: 24 38 32;
+  --eco-900: 18 29 25;
 
-  --fuente: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --ancho-contenido: 1760px;
-  --radio: 0.75rem;
+  --bosque: 38 59 51;      /* barra lateral y paneles oscuros */
+  --bosque-oscuro: 29 46 39;
+  --crema: 255 249 237;    /* fondo de página */
+  --arena: 251 239 221;    /* campos, cabeceras de tabla, chips */
+  --menta: 166 239 160;    /* acento claro */
+  --naranja: 242 106 56;   /* acento cálido */
+  --linea: 240 230 214;    /* bordes y divisores */
+  --tinta: 31 46 40;       /* texto principal */
+
+  --fuente: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ancho-contenido: 2200px;
+  --ancho-lateral: 17rem;
 }
 
+/* Escala fluida: a 100% de zoom todo crece con el ancho de la pantalla (15px en laptops, ~18px en Full HD, hasta 21px). */
+html { background: rgb(var(--crema)); font-size: clamp(15px, 0.95vw, 21px); }
 body {
   font-family: var(--fuente);
+  background: rgb(var(--crema));
+  color: rgb(var(--tinta));
 }
 
-/* Contenedor principal: ocupa casi todo el ancho en pantallas grandes. */
+/* ---------- contenedores ---------- */
 .contenedor {
   width: 100%;
   max-width: var(--ancho-contenido);
   margin-inline: auto;
   padding-inline: 1rem;
 }
-@media (min-width: 1024px) {
-  .contenedor { padding-inline: 2rem; }
+@media (min-width: 1024px) { .contenedor { padding-inline: 2rem; } }
+
+.tarjeta {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgb(38 59 51 / .05), 0 4px 14px rgb(38 59 51 / .05);
 }
+.tarjeta-oscura {
+  background: rgb(var(--bosque));
+  color: #fff;
+  border-radius: 1rem;
+}
+
+/* ---------- barra lateral ---------- */
+.lateral {
+  background: rgb(var(--bosque));
+  color: rgb(255 255 255 / .72);
+  width: var(--ancho-lateral);
+}
+.lateral-grupo {
+  padding: 1.25rem 1.5rem .5rem;
+  font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: rgb(255 255 255 / .92);
+}
+.enlace-menu {
+  display: block;
+  padding: .6rem 1.5rem;
+  font-size: .84rem;
+  color: rgb(255 255 255 / .68);
+  border-left: 3px solid transparent;
+  transition: background .15s, color .15s;
+}
+.enlace-menu:hover { background: rgb(255 255 255 / .06); color: #fff; }
+.enlace-menu.activo {
+  background: rgb(255 255 255 / .1);
+  color: #fff; font-weight: 600;
+  border-left-color: rgb(var(--menta));
+}
+.marca-etiqueta {
+  font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: rgb(var(--menta));
+}
+
+/* ---------- barra superior ---------- */
+.barra-superior {
+  background: rgb(var(--crema) / .92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgb(var(--linea));
+}
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.25rem; height: 2.25rem; border-radius: 9999px;
+  background: rgb(var(--bosque)); color: #fff; font-size: .8rem; font-weight: 700;
+}
+
+/* ---------- cabeceras de página ---------- */
+.eyebrow {
+  font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+  color: rgb(var(--eco-600));
+}
+.titulo-pagina {
+  font-size: 1.9rem; line-height: 1.15; font-weight: 800; letter-spacing: -.02em;
+  color: rgb(var(--tinta));
+}
+.subtitulo { color: rgb(var(--tinta) / .65); font-size: .9rem; }
+
+/* ---------- indicadores ---------- */
+.kpi-etiqueta {
+  font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: rgb(var(--tinta) / .7);
+}
+.kpi-valor { font-size: 1.9rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin-top: .35rem; }
+.kpi-nota { font-size: .72rem; color: rgb(var(--tinta) / .55); margin-top: .25rem; }
+.kpi-icono {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.25rem; height: 2.25rem; border-radius: .6rem;
+  background: rgb(var(--arena)); color: rgb(var(--eco-600));
+}
+.kpi-icono.verde { background: rgb(var(--eco-100)); }
+.kpi-icono.naranja { background: rgb(var(--naranja) / .15); color: rgb(var(--naranja)); }
+
+/* ---------- tablas ---------- */
+.tabla-cab { background: rgb(var(--arena)); }
+.tabla-cab th {
+  padding: .7rem 1rem; font-size: .68rem; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase; color: rgb(var(--tinta) / .75); white-space: nowrap;
+}
+.tarjeta table tbody tr { transition: background .12s; }
+.tarjeta table tbody tr:hover { background: rgb(var(--crema) / .7); }
+.tarjeta table td { padding-top: .8rem; padding-bottom: .8rem; }
+.tarjeta table td:first-child, .tarjeta table th:first-child { padding-left: 1.25rem; }
+
+/* ---------- campos y botones ---------- */
+main input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=submit]),
+main select,
+main textarea {
+  background-color: rgb(var(--arena));
+  border: 1px solid transparent;
+  border-radius: .65rem;
+  color: rgb(var(--tinta));
+  font-size: .86rem;
+}
+main input::placeholder, main textarea::placeholder { color: rgb(var(--tinta) / .4); }
+main input:focus, main select:focus, main textarea:focus {
+  outline: none;
+  border-color: rgb(var(--eco-600) / .55);
+  box-shadow: 0 0 0 3px rgb(var(--eco-600) / .12);
+  background-color: #fff;
+}
+main input[type=checkbox], main input[type=radio] { accent-color: rgb(var(--eco-600)); }
+button, a[class*="bg-eco-600"] { transition: background .15s, box-shadow .15s; }
+a[class*="bg-eco-600"], button[class*="bg-eco-600"] { border-radius: .65rem; font-weight: 600; }
+
+/* ---------- píldoras y chips ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: .4rem;
+  border-radius: 9999px; background: rgb(var(--arena));
+  padding: .4rem .9rem; font-size: .78rem; font-weight: 700; color: rgb(var(--tinta));
+}
+.chip.activo { background: rgb(var(--bosque)); color: #fff; }
+
+/* ---------- paginación ---------- */
+.pag-btn {
+  display: inline-flex; min-width: 2rem; height: 2rem; align-items: center; justify-content: center;
+  border-radius: .5rem; background: #fff; padding-inline: .6rem; font-size: .8rem; font-weight: 700;
+}
+.pag-btn:hover { background: rgb(var(--arena)); }
+.pag-btn.activo { background: rgb(var(--bosque)); color: #fff; }
+
+/* ---------- acceso (pantalla dividida) ---------- */
+.acceso-izq { background: rgb(var(--bosque)); color: #fff; position: relative; overflow: hidden; }
+.acceso-izq .anillo { position: absolute; border: 1px solid rgb(255 255 255 / .08); border-radius: 9999px; }
+.acceso-izq .anillo.punteado { border-style: dashed; }
+.acceso-marca {
+  background: rgb(var(--bosque-oscuro)); border-radius: 1rem; padding: 2rem 2.5rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .18);
+}
+.acceso-der { background: rgb(var(--crema)); }
+.campo-icono { position: relative; }
+.campo-icono > svg { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); width: 1.05rem; height: 1.05rem; color: rgb(var(--tinta) / .6); pointer-events: none; }
+.campo-icono > input { padding-left: 2.6rem !important; }
+.campo-icono > button { position: absolute; right: .8rem; top: 50%; transform: translateY(-50%); color: rgb(var(--tinta) / .6); }
+
+/* ---------- tamaño mínimo de controles (fáciles de pulsar) ---------- */
+main button, main a.border, main a[class*="bg-eco-600"], main a[class*="bg-white"], main summary { min-height: 2.5rem; }
+main button:not(.pag-btn):not([class*="p-0"]), main a.border, main a[class*="bg-eco-600"] { padding-inline: max(1rem, 0px); }
+main input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),
+main select { min-height: 2.6rem; padding-inline: .85rem; }
+main textarea { padding: .65rem .85rem; }
+main input[type=checkbox], main input[type=radio] { width: 1.1rem; height: 1.1rem; }
+main table td, main table th { padding-inline: .9rem; }
+main table { font-size: .95rem; }
+
+/* Suelo tipográfico: ningún texto de apoyo baja de ~14px a 100% de zoom. */
+main .text-xs { font-size: .8rem; line-height: 1.2rem; }
+main .text-\[11px\], main .text-\[10px\] { font-size: .75rem; }
+.kpi-etiqueta, .eyebrow, .tabla-cab th { font-size: .74rem; }
+.kpi-nota { font-size: .8rem; }
+.enlace-menu { font-size: .92rem; padding-block: .7rem; }

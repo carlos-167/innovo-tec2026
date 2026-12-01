@@ -1,0 +1,22 @@
+{% extends "base.html" %}{# Páginas sin menú: registro, aviso de acceso. #}
+{% block shell %}
+<header class="barra-superior">
+  <div class="contenedor flex items-center justify-between py-3">
+    <a href="{% url 'portal:entrada' %}" class="flex items-center gap-3 text-bosque">
+      <span class="flex items-center gap-2 rounded-xl bg-bosque px-3 py-1.5 text-white">{% include "partials/_logo.html" %}</span>
+    </a>
+    <nav class="flex items-center gap-3 text-sm font-semibold">
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'cuentas:logout' %}">{% csrf_token %}<button class="rounded-lg px-3 py-1.5 hover:bg-arena">Salir</button></form>
+      {% else %}
+        <a class="rounded-lg px-3 py-1.5 hover:bg-arena" href="{% url 'cuentas:login' %}">Entrar</a>
+        <a class="bg-eco-600 px-4 py-2 text-white hover:bg-eco-700" href="{% url 'cuentas:registro_empresa' %}">Registrar empresa</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+<main class="contenedor py-10">
+  {% include "partials/_mensajes.html" %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

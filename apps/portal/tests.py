@@ -259,7 +259,7 @@ class Alimentos(TestCase):
 class Registro(TestCase):
     def test_registro_de_empresa_queda_pendiente_y_no_puede_publicar(self):
         r = self.client.post(reverse("cuentas:registro_empresa"), {
-            "username": "nueva", "first_name": "N", "last_name": "U", "email": "n@t.test", "password1": "Clave-Segura-123", "password2": "Clave-Segura-123",
+            "username": "nueva", "first_name": "Nora", "last_name": "Ulloa", "email": "n@t.test", "password1": "Clave-Segura-123", "password2": "Clave-Segura-123",
             "razon_social": "Nueva SA", "rfc": "NUE010101AAA"})
         self.assertEqual(r.status_code, 302)
         emp = Empresa.objects.get(rfc="NUE010101AAA")
@@ -302,3 +302,81 @@ class Presentacion(Base):
         self.client.login(username="edi", password="Clave-Segura-123")
         r = self.client.get(reverse("panel:inicio"))
         self.assertRedirects(r, reverse("panel:crud_lista", args=["contenido"]), fetch_redirect_response=False)
+
+
+class Validaciones(Base):
+    """Letras donde van letras, números donde van números y longitudes máximas."""
+
+    def datos_registro(self, **cambios):
+        d = {"username": "nueva_emp", "first_name": "María José", "last_name": "O'Brien-Pérez", "email": "n@t.test",
+             "telefono": "+52 (55) 1234-5678", "password1": "Clave-Segura-123", "password2": "Clave-Segura-123",
+             "razon_social": "Nueva & Hijos, S.A. de C.V.", "rfc": "nue010101aaa", "municipio": "San Pedro", "estado_geo": "Nuevo León"}
+        d.update(cambios)
+        return d
+
+    def test_registro_valido_acepta_acentos_y_formatos_comunes(self):
+        r = self.client.post(reverse("cuentas:registro_empresa"), self.datos_registro())
+        self.assertEqual(r.status_code, 302, getattr(r, "context", None) and r.context["form"].errors)
+        self.assertTrue(Empresa.objects.filter(rfc="NUE010101AAA").exists())
+
+    def test_registro_rechaza_caracteres_que_no_corresponden(self):
+        malos = {
+            "first_name": "Juan3", "last_name": "Pérez@", "telefono": "abc12345678", "rfc": "12345678901",
+            "username": "con espacio", "razon_social": "<script>x</script>", "municipio": "Monterrey 2", "estado_geo": "N/L#",
+        }
+        for campo, valor in malos.items():
+            r = self.client.post(reverse("cuentas:registro_empresa"), self.datos_registro(**{campo: valor}))
+            self.assertEqual(r.status_code, 200, campo)
+            self.assertIn(campo, r.context["form"].errors, campo)
+
+    def test_registro_rechaza_longitudes_excesivas_y_telefono_corto(self):
+        for campo, valor in {"first_name": "A" * 61, "telefono": "12345", "razon_social": "X" * 201, "username": "ab"}.items():
+            r = self.client.post(reverse("cuentas:registro_empresa"), self.datos_registro(**{campo: valor}))
+            self.assertIn(campo, r.context["form"].errors, campo)
+
+    def test_campos_traen_maxlength_y_tipo_numerico(self):
+        self.client.login(username="gen", password="Clave-Segura-123")
+        html = self.client.get(reverse("portal:publicacion_crear")).content.decode()
+        self.assertIn('maxlength="150"', html)  # título
+        self.assertRegex(html, r'<input type="number" name="cantidad"[^>]*max="100000000"')
+        self.assertRegex(html, r'name="precio_unitario"[^>]*inputmode="decimal"')
+
+    def test_publicacion_rechaza_cantidades_y_precios_fuera_de_rango(self):
+        self.client.login(username="gen", password="Clave-Segura-123")
+        base = {"titulo": "Lote de PET limpio", "material": self.pet.pk, "cantidad": "10", "unidad": "kg", "estado_fisico": "solido",
+                "modalidad": "venta", "precio_unitario": "5", "tipo_recoleccion": "recoge_comprador", "publicar_como": str(self.emp.pk)}
+        for campo, valor in {"cantidad": "-1", "cantidad ": "0", "precio_unitario": "99999999", "titulo": "abc", "cantidad": "1000000000"}.items():
+            datos = dict(base, **{campo.strip(): valor})
+            r = self.client.post(reverse("portal:publicacion_crear"), datos)
+            self.assertEqual(r.status_code, 200, campo)
+            self.assertIn(campo.strip(), r.context["form"].errors, campo)
+        self.assertEqual(Publicacion.objects.filter(titulo="Lote de PET limpio").count(), 0)
+
+    def test_acciones_de_panel_validan_texto_y_no_fallan_por_longitud(self):
+        self.client.login(username="adm", password="Clave-Segura-123")
+        self.pub.estado = Publicacion.PENDIENTE
+        self.pub.save()
+        r = self.client.post(reverse("panel:moderar_publicacion", args=[self.pub.pk]), {"accion": "rechazar", "motivo": "x" * 300}, follow=True)
+        self.assertContains(r, "máximo 250 caracteres")
+        self.pub.refresh_from_db()
+        self.assertEqual(self.pub.estado, Publicacion.PENDIENTE)
+        r = self.client.post(reverse("panel:moderar_publicacion", args=[self.pub.pk]), {"accion": "rechazar", "motivo": "<b>mal</b>"}, follow=True)
+        self.assertContains(r, "No se permiten")
+
+    def test_validadores_sueltos(self):
+        from django.core.exceptions import ValidationError
+        from apps.cuentas.validadores import telefono, uuid_cfdi
+        uuid_cfdi("123e4567-e89b-12d3-a456-426614174000")
+        for malo in ("123", "123e4567e89b12d3a456426614174000", "zzze4567-e89b-12d3-a456-426614174000"):
+            with self.assertRaises(ValidationError):
+                uuid_cfdi(malo)
+        telefono("5512345678")
+        with self.assertRaises(ValidationError):
+            telefono("55-ABC-1234")
+
+    def test_redireccion_next_solo_a_rutas_propias(self):
+        self.client.login(username="adm", password="Clave-Segura-123")
+        e = Empresa.objects.create(razon_social="Otra SA", rfc="OTR010101AAA")
+        r = self.client.post(reverse("panel:verificar_empresa", args=[e.pk]), {"estado": "aprobada", "next": "https://evil.example/x"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r["Location"], reverse("panel:empresas"))

@@ -2,7 +2,7 @@
 {% load eco %}
 {% block seccion %}
 <a href="{% url 'portal:mis_publicaciones' %}" class="text-sm text-slate-500 hover:underline">← Mis publicaciones</a>
-<article class="mt-3 rounded-xl border bg-white p-6">
+<article class="mt-3 tarjeta p-6">
   {% if pub.foto %}<img src="{{ pub.foto.url }}" alt="" class="mb-4 max-h-72 w-full rounded-lg object-cover">{% endif %}
   <div class="mb-2 flex flex-wrap items-center gap-2">{% badge pub.estado pub.get_estado_display %} <span class="text-xs text-slate-500">{{ pub.material }}</span></div>
   <h1 class="text-2xl font-bold">{{ pub.titulo }}</h1>

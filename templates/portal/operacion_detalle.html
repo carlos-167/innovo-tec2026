@@ -2,10 +2,10 @@
 {% load eco %}
 {% block seccion %}
 <a href="{% url 'portal:historial' %}" class="text-sm text-slate-500 hover:underline">← Historial</a>
-<div class="mb-4 mt-2 flex flex-wrap items-center gap-3"><h1 class="text-xl font-bold">{{ op.folio }}</h1>{% badge op.estado op.get_estado_display %}</div>
+<div class="mb-4 mt-2 flex flex-wrap items-center gap-3"><h1 class="titulo-pagina mb-4">{{ op.folio }}</h1>{% badge op.estado op.get_estado_display %}</div>
 <div class="grid gap-4 lg:grid-cols-2">
-  <div class="rounded-xl border bg-white p-5 text-sm">
-    <h2 class="mb-2 font-semibold">Acuerdo</h2>
+  <div class="tarjeta p-5 text-sm">
+    <h2 class="mb-3 text-base font-extrabold">Acuerdo</h2>
     <p class="font-medium">{{ op.publicacion.titulo }}</p>
     <dl class="mt-3 grid grid-cols-2 gap-2">
       <dt class="text-slate-500">Generador</dt><dd>{{ op.nombre_generador }}</dd>
@@ -16,8 +16,8 @@
       <dt class="text-slate-500">Programada</dt><dd>{{ op.fecha_programada|date:"d/m/Y"|default:"—" }}</dd>
     </dl>
   </div>
-  <div class="rounded-xl border bg-white p-5 text-sm">
-    <h2 class="mb-2 font-semibold">Cantidades</h2>
+  <div class="tarjeta p-5 text-sm">
+    <h2 class="mb-3 text-base font-extrabold">Cantidades</h2>
     <dl class="grid grid-cols-2 gap-2">
       <dt class="text-slate-500">Acordada</dt><dd>{{ op.cantidad_acordada|num }} {{ op.unidad }}</dd>
       <dt class="text-slate-500">Entregada</dt><dd>{% if op.cantidad_entregada is not None %}{{ op.cantidad_entregada|num }} {{ op.unidad }}{% else %}—{% endif %}</dd>
@@ -29,9 +29,9 @@
   </div>
 </div>
 <div class="mt-4 grid gap-4 lg:grid-cols-2">
-  <div class="rounded-xl border bg-white p-5"><h2 class="mb-2 font-semibold">Historial de estados</h2>
+  <div class="tarjeta p-5"><h2 class="mb-3 text-base font-extrabold">Historial de estados</h2>
     <ol class="space-y-2 border-l-2 border-eco-100 pl-4 text-sm">{% for h in historial %}<li><span class="text-xs text-slate-400">{{ h.fecha|date:"d/m/Y H:i" }}</span><br>{% badge h.estado_nuevo %} <span class="text-slate-600">{{ h.nota }}</span></li>{% endfor %}</ol></div>
-  <div class="rounded-xl border bg-white p-5"><h2 class="mb-2 font-semibold">Incidencias</h2>
+  <div class="tarjeta p-5"><h2 class="mb-3 text-base font-extrabold">Incidencias</h2>
     {% for i in incidencias %}<div class="mb-2 rounded border p-2 text-sm"><b>{{ i.get_tipo_display }}</b> {% badge i.estado i.get_estado_display %}<p class="text-slate-600">{{ i.descripcion }}</p>{% if i.resolucion %}<p class="text-emerald-800">Resolución: {{ i.resolucion }}</p>{% endif %}</div>{% empty %}<p class="text-sm text-slate-500">Sin incidencias.</p>{% endfor %}</div>
 </div>
 {% endblock %}
