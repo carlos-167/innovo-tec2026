@@ -29,7 +29,7 @@ Para trabajar sin conexión a Supabase usa `USE_SQLITE=1` (`$env:USE_SQLITE = "1
 
 La web es de **administración**; las empresas solo gestionan sus publicaciones y consultan su historial.
 Las acciones de compradores y particulares (explorar el marketplace, solicitar, comprar, favoritos, solicitar alimentos)
-no están en la web: corresponden a la PWA móvil.
+no están en la web: corresponden a las apps móviles nativas (iOS y Android), que se conectan por la API REST (`/api/v1/`, ver `API.md`).
 
 | Zona | Ruta | Quién |
 |---|---|---|
@@ -46,10 +46,15 @@ disputas y casos especiales, contenido «Aprende» y bitácora.
 Roles: R01 todo · R02 moderación, empresas, disputas, catálogo y operaciones (sin dinero) · R03 operaciones, cobros,
 facturas y tarifas · R09 contenido.
 
+## API para las apps móviles
+
+`/api/v1/` (Django REST Framework, autenticación por token). Endpoints, convenciones y flujo en [`API.md`](API.md).
+Tras instalar dependencias corre `manage.py migrate` una vez para crear la tabla de tokens.
+
 ## Pruebas
 
 ```powershell
-$env:USE_SQLITE = "1"; .\.venv\Scripts\python.exe manage.py test apps.portal
+$env:USE_SQLITE = "1"; .\.venv\Scripts\python.exe manage.py test apps.portal apps.api
 ```
 
 ## Pendiente de definir (no inventado en el código)
@@ -58,4 +63,4 @@ $env:USE_SQLITE = "1"; .\.venv\Scripts\python.exe manage.py test apps.portal
 - Timbrado de CFDI: se registra el UUID que devuelva el PAC; falta la integración por API. El IVA (16 %) es ilustrativo.
 - Las siete decisiones de negocio abiertas (sección 9 del documento): el código sigue la propuesta vigente (comisión sobre cantidad aceptada, porcentajes por parte configurables).
 - Archivos: se guardan en `media/` local; para producción conviene Supabase Storage u otro almacenamiento de objetos.
-- PWA, API REST (DRF) y notificaciones push (FCM) quedan fuera de esta entrega web.
+- Notificaciones push (FCM) para las apps móviles.
