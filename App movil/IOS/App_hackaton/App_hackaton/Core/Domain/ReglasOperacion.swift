@@ -12,7 +12,7 @@ import Foundation
 nonisolated enum ReglasOperacion {
 
     /// Convierte una solicitud en operación: reserva la cantidad (sin superar lo
-    /// disponible), congela las tarifas y genera el folio. Es un COMPROMISO
+    /// disponible) y genera el folio. Es un COMPROMISO
     /// comercial; lo entregado y aceptado se registra después.
     static func aceptar(
         solicitud: inout Solicitud,
@@ -52,20 +52,17 @@ nonisolated enum ReglasOperacion {
             cantidadAcordada: solicitud.cantidadSolicitada,
             cantidadEntregada: nil,
             cantidadAceptada: nil,
-            porcentajeGenerador: esVenta ? Tarifas.generador : 0,
-            porcentajeComprador: esVenta ? Tarifas.comprador : 0,
             modalidadCobro: modalidadCobro,
             estado: .aceptada,
             historial: [.init(anterior: nil, nuevo: .aceptada, usuarioId: usuarioId, nota: "", fecha: fecha)],
             pesos: [.init(etapa: .acordada, cantidad: solicitud.cantidadSolicitada,
                           unidad: publicacion.unidad, registradoPor: usuarioId, fecha: fecha)],
-            comisiones: [],
             creadaEn: fecha
         )
     }
 
     /// El comprador registra lo que realmente llegó y lo que acepta.
-    /// Las comisiones se calculan aquí, sobre la cantidad ACEPTADA.
+    /// El valor comercial se toma sobre la cantidad ACEPTADA.
     static func confirmarEntrega(
         _ operacion: inout Operacion,
         entregada: Decimal,
@@ -96,7 +93,6 @@ nonisolated enum ReglasOperacion {
                                      registradoPor: usuarioId, fecha: fecha))
         operacion.pesos.append(.init(etapa: .aceptada, cantidad: aceptada, unidad: operacion.unidad,
                                      registradoPor: usuarioId, fecha: fecha))
-        operacion.comisiones = Comisiones.calcular(para: operacion)
     }
 
     /// Lo aprovechado es la última etapa y nunca supera lo aceptado.
@@ -117,7 +113,7 @@ nonisolated enum ReglasOperacion {
                                      registradoPor: usuarioId, fecha: fecha))
     }
 
-    /// Cancela, libera la reserva y anula las comisiones (RN-008).
+    /// Cancela y libera la reserva.
     static func cancelar(
         _ operacion: inout Operacion,
         publicacion: inout Publicacion,
@@ -130,11 +126,6 @@ nonisolated enum ReglasOperacion {
         }
         try operacion.cambiarEstado(a: .cancelada, por: usuarioId, nota: motivo, fecha: fecha)
         publicacion.liberar(operacion.cantidadAcordada)
-        operacion.comisiones = operacion.comisiones.map { comision in
-            var anulada = comision
-            anulada.estado = .cancelada
-            return anulada
-        }
     }
 
     /// Estados a los que una persona puede avanzar manualmente desde la app.

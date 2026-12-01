@@ -15,6 +15,7 @@ enum Ruta: Hashable {
     case alimento(Int)
     case estadisticas
     case notificaciones
+    case centros
 }
 
 extension View {
@@ -27,6 +28,7 @@ extension View {
                 case .alimento(let id): AlimentoDetalleView(alimentoId: id)
                 case .estadisticas: EstadisticasView()
                 case .notificaciones: NotificacionesView()
+                case .centros: CentrosMapaView()
                 }
             }
             .fondoEco()

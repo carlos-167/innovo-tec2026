@@ -19,9 +19,16 @@ class PublicacionForm(EstiloMixin, forms.ModelForm):
         fields = ("titulo", "material", "descripcion", "cantidad", "unidad", "estado_fisico", "modalidad", "precio_unitario",
                   "municipio", "estado_geo", "tipo_recoleccion", "frecuencia", "disponibilidad", "foto")
 
-    def __init__(self, *args, user=None, **kwargs):
+    def __init__(self, *args, user=None, solo_donacion=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        self.solo_donacion = solo_donacion
+        if solo_donacion:
+            # Plan gratuito: solo donaciones (la membresía habilita venta e intercambio).
+            self.fields["modalidad"].choices = [(Publicacion.DONACION, "Donación")]
+            self.fields["modalidad"].initial = Publicacion.DONACION
+            self.fields["modalidad"].help_text = "Con el plan gratuito solo puedes publicar donaciones."
+            del self.fields["precio_unitario"]  # una donación siempre vale 0
         clase = self.fields["titulo"].widget.attrs["class"]
         self.fields["material"].queryset = Material.objects.filter(activo=True, categoria__activa=True).select_related("categoria")
         self.fields["unidad"] = forms.ChoiceField(choices=Material.UNIDADES, label="Unidad")
@@ -42,6 +49,8 @@ class PublicacionForm(EstiloMixin, forms.ModelForm):
             raise forms.ValidationError("Tu empresa aún no está verificada; no puede publicar hasta ser aprobada por un administrador.")
         if data.get("modalidad") == Publicacion.VENTA and (data.get("precio_unitario") or 0) <= 0:
             self.add_error("precio_unitario", "Una venta requiere un precio mayor que cero.")
+        if self.solo_donacion and data.get("modalidad") != Publicacion.DONACION:
+            raise forms.ValidationError("Con el plan gratuito solo puedes publicar donaciones.")
         if data.get("modalidad") == Publicacion.DONACION:
             data["precio_unitario"] = Decimal("0")
         return data

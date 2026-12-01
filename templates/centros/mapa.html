@@ -1,0 +1,193 @@
+{% extends base_plantilla %}
+{% block title %}Centros de acopio · LÜMA{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+  .mapa-centros { height: min(72vh, 760px); min-height: 420px; border-radius: 1rem; overflow: hidden; z-index: 0; }
+  .lista-centros { max-height: min(72vh, 760px); overflow-y: auto; }
+  .pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+         border: 3px solid #fff; box-shadow: 0 4px 10px rgb(0 0 0 / .25); }
+  .pin svg { transform: rotate(45deg); width: 16px; height: 16px; color: #fff; }
+  .pin.activo { outline: 3px solid rgb(var(--menta)); outline-offset: 2px; }
+  .t-acopio { background: rgb(var(--eco-600, 38 59 51)); }
+  .t-recicladora { background: rgb(var(--naranja)); }
+  .t-punto_limpio { background: #4A6F86; }
+  .t-alimentos { background: #C98A1B; }
+  .punto-tipo { display: inline-block; width: .65rem; height: .65rem; border-radius: 9999px; }
+  .tarjeta-centro { border: 1px solid rgb(var(--linea)); transition: border-color .15s, box-shadow .15s; cursor: pointer; }
+  .tarjeta-centro:hover, .tarjeta-centro.activa { border-color: rgb(var(--eco-600, 38 59 51)); box-shadow: 0 4px 14px rgb(38 59 51 / .10); }
+  .leaflet-popup-content-wrapper { border-radius: 14px; font-family: var(--fuente); }
+  .leaflet-popup-content { margin: 14px 16px; }
+  html.oscuro .leaflet-popup-content-wrapper, html.oscuro .leaflet-popup-tip { background: rgb(var(--superficie)); color: rgb(var(--tinta)); }
+  .aviso-vacio { position: absolute; inset: auto 1rem 1rem 1rem; z-index: 500; }
+</style>
+{% endblock %}
+{% block content %}{% block seccion %}
+<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="eyebrow">Reciclaje cerca de ti</p>
+    <h1 class="titulo-pagina">Centros de acopio</h1>
+    <p class="subtitulo mt-1">Elige el estado, filtra por material y encuentra dónde llevar tus residuos.</p>
+  </div>
+  {% if plan_gratuito %}
+  <a href="{% url 'membresias:estado' %}" class="rounded-xl bg-arena px-4 py-2.5 text-sm">
+    <b>Plan gratuito:</b> donaciones y mapa. <span class="text-eco-700 underline">Activar membresía</span></a>
+  {% endif %}
+</div>
+
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap gap-2" id="estados" role="tablist" aria-label="Estado">
+    {% for e in entidades %}
+    <button type="button" class="chip" data-estado="{{ e }}" role="tab">{{ e }}</button>
+    {% endfor %}
+  </div>
+  <span class="mx-1 hidden h-6 w-px sm:block" style="background: rgb(var(--linea))"></span>
+  <input id="buscar" type="search" maxlength="80" placeholder="Buscar por nombre o municipio" class="min-w-56 flex-1 rounded-lg border px-3 py-2 text-sm">
+  <select id="material" class="rounded-lg border px-3 py-2 text-sm" aria-label="Material">
+    <option value="">Todos los materiales</option>
+    {% for c in categorias %}<option>{{ c }}</option>{% endfor %}
+  </select>
+</div>
+
+<div class="mb-4 flex flex-wrap items-center gap-4 text-xs font-semibold">
+  {% for v, l in tipos %}
+  <label class="flex cursor-pointer items-center gap-1.5"><input type="checkbox" class="filtro-tipo" value="{{ v }}" checked><span class="punto-tipo t-{{ v }}"></span>{{ l }}</label>
+  {% endfor %}
+  <span class="ml-auto text-slate-500" id="contador"></span>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-[380px_1fr]">
+  <div class="lista-centros order-2 space-y-3 pr-1 lg:order-1" id="lista"></div>
+  <div class="relative order-1 lg:order-2">
+    <div id="mapa" class="mapa-centros tarjeta"></div>
+    <div id="vacio" class="aviso-vacio tarjeta hidden p-4 text-sm"></div>
+  </div>
+</div>
+
+{{ centros|json_script:"datos-centros" }}
+{{ estado_inicial|json_script:"estado-inicial" }}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+  var centros = JSON.parse(document.getElementById('datos-centros').textContent);
+  var VISTAS = { 'Hidalgo': [[20.48, -98.86], 8], 'Ciudad de México': [[19.38, -99.14], 10] };
+  var MEXICO = [[23.6, -102.5], 5];
+  var ICONOS = {
+    acopio: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+    recicladora: '<path d="M7 19H4.8a1.8 1.8 0 0 1-1.6-2.7L7 10"/><path d="M11 19h8.2a1.8 1.8 0 0 0 1.6-2.7L19 13"/><path d="M14 16l-3 3 3 3"/><path d="M8.3 9.2 12 3l2.7 4.5"/><path d="m16 7-1.3 0.5L14 4"/>',
+    punto_limpio: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>',
+    alimentos: '<path d="M12 21c-4-2.5-7-6-7-10a7 7 0 0 1 14 0c0 4-3 7.5-7 10z"/><path d="M12 7v6"/><path d="M9 10h6"/>'
+  };
+  var oscuro = document.documentElement.classList.contains('oscuro');
+  var mapa = L.map('mapa', { zoomControl: false, scrollWheelZoom: true }).setView(VISTAS['Hidalgo'][0], VISTAS['Hidalgo'][1]);
+  L.control.zoom({ position: 'bottomright' }).addTo(mapa);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (oscuro ? 'dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19, subdomains: 'abcd',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+  }).addTo(mapa);
+
+  function esc(t) { var d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; }
+  function icono(c, activo) {
+    return L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -30],
+      html: '<span class="pin t-' + c.tipo + (activo ? ' activo' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONOS[c.tipo] || ICONOS.acopio) + '</svg></span>' });
+  }
+  function rutaURL(c) { return 'https://www.google.com/maps/dir/?api=1&destination=' + c.latitud + ',' + c.longitud; }
+  function popup(c) {
+    return '<p style="font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.65">' + esc(c.tipo_display) + '</p>' +
+      '<p style="font-weight:800;font-size:1rem;margin:.15rem 0 .35rem">' + esc(c.nombre) + '</p>' +
+      '<p style="margin:0">' + esc(c.direccion) + '<br>' + esc(c.municipio) + ', ' + esc(c.estado_geo) + '</p>' +
+      (c.horario ? '<p style="margin:.35rem 0 0">🕒 ' + esc(c.horario) + '</p>' : '') +
+      (c.telefono ? '<p style="margin:.2rem 0 0">☎ <a href="tel:' + esc(c.telefono) + '">' + esc(c.telefono) + '</a></p>' : '') +
+      (c.categorias.length ? '<p style="margin:.35rem 0 0;font-size:.8rem">Recibe: ' + c.categorias.map(esc).join(', ') + '</p>' : '') +
+      '<p style="margin:.6rem 0 0"><a target="_blank" rel="noopener" href="' + rutaURL(c) + '">Cómo llegar →</a>' +
+      (c.sitio_web ? ' · <a target="_blank" rel="noopener" href="' + esc(c.sitio_web) + '">Sitio web</a>' : '') + '</p>';
+  }
+
+  var capa = L.layerGroup().addTo(mapa), marcadores = {}, estado = null;
+  var lista = document.getElementById('lista'), activo = null;
+
+  function filtrados() {
+    var q = document.getElementById('buscar').value.trim().toLowerCase();
+    var mat = document.getElementById('material').value;
+    var tipos = Array.prototype.filter.call(document.querySelectorAll('.filtro-tipo'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+    return centros.filter(function (c) {
+      return c.estado_geo === estado && tipos.indexOf(c.tipo) >= 0 &&
+        (!mat || c.categorias.indexOf(mat) >= 0) &&
+        (!q || (c.nombre + ' ' + c.municipio + ' ' + c.direccion).toLowerCase().indexOf(q) >= 0);
+    });
+  }
+
+  function seleccionar(id, volar) {
+    activo = id;
+    Object.keys(marcadores).forEach(function (k) {
+      var m = marcadores[k]; m.setIcon(icono(m.centro, +k === id));
+    });
+    document.querySelectorAll('.tarjeta-centro').forEach(function (t) { t.classList.toggle('activa', +t.dataset.id === id); });
+    var m = marcadores[id];
+    if (m) {
+      if (volar) mapa.flyTo(m.getLatLng(), Math.max(mapa.getZoom(), 15), { duration: .6 });
+      m.openPopup();
+    }
+  }
+
+  function pintar(ajustar) {
+    var datos = filtrados();
+    capa.clearLayers(); marcadores = {}; lista.innerHTML = '';
+    document.getElementById('contador').textContent = datos.length + (datos.length === 1 ? ' centro' : ' centros');
+    datos.forEach(function (c) {
+      var m = L.marker([c.latitud, c.longitud], { icon: icono(c, c.id === activo), title: c.nombre, riseOnHover: true })
+        .bindPopup(popup(c)).on('click', function () { seleccionar(c.id, false); });
+      m.centro = c; marcadores[c.id] = m; capa.addLayer(m);
+
+      var t = document.createElement('article');
+      t.className = 'tarjeta tarjeta-centro p-4'; t.dataset.id = c.id; t.tabIndex = 0;
+      t.innerHTML = '<div class="flex items-start justify-between gap-2"><div>' +
+        '<p class="text-xs font-bold uppercase tracking-wide opacity-70"><span class="punto-tipo t-' + c.tipo + '"></span> ' + esc(c.tipo_display) + '</p>' +
+        '<h3 class="mt-1 font-extrabold leading-tight">' + esc(c.nombre) + '</h3>' +
+        '<p class="mt-1 text-sm text-slate-500">' + esc(c.municipio) + '</p></div>' +
+        '<a class="shrink-0 rounded-lg bg-arena px-2.5 py-1.5 text-xs font-bold" target="_blank" rel="noopener" href="' + rutaURL(c) + '">Ir</a></div>' +
+        (c.horario ? '<p class="mt-2 text-xs">🕒 ' + esc(c.horario) + '</p>' : '') +
+        (c.categorias.length ? '<div class="mt-2 flex flex-wrap gap-1">' + c.categorias.map(function (n) { return '<span class="chip" style="padding:.15rem .55rem;font-size:.7rem">' + esc(n) + '</span>'; }).join('') + '</div>' : '');
+      t.addEventListener('click', function (e) { if (e.target.tagName !== 'A') seleccionar(c.id, true); });
+      t.addEventListener('keydown', function (e) { if (e.key === 'Enter') seleccionar(c.id, true); });
+      lista.appendChild(t);
+    });
+
+    var vacio = document.getElementById('vacio');
+    var hayEnEstado = centros.some(function (c) { return c.estado_geo === estado; });
+    if (!datos.length) {
+      vacio.innerHTML = hayEnEstado
+        ? '<b>Sin resultados.</b> Prueba con otro material o quita filtros.'
+        : '<b>Aún no hay centros registrados en ' + esc(estado) + '.</b> El equipo de LÜMA los irá agregando.';
+      vacio.classList.remove('hidden');
+      lista.innerHTML = '<p class="tarjeta p-5 text-sm text-slate-500">' + vacio.innerHTML + '</p>';
+    } else {
+      vacio.classList.add('hidden');
+    }
+    if (ajustar) {
+      if (datos.length > 1) mapa.flyToBounds(L.latLngBounds(datos.map(function (c) { return [c.latitud, c.longitud]; })), { padding: [50, 50], maxZoom: 14, duration: .6 });
+      else if (datos.length === 1) mapa.flyTo([datos[0].latitud, datos[0].longitud], 14, { duration: .6 });
+      else { var v = VISTAS[estado] || MEXICO; mapa.flyTo(v[0], v[1], { duration: .6 }); }
+    }
+  }
+
+  function elegirEstado(e) {
+    estado = e; activo = null;
+    document.querySelectorAll('#estados .chip').forEach(function (b) {
+      var si = b.dataset.estado === e; b.classList.toggle('activo', si); b.setAttribute('aria-selected', si);
+    });
+    try { history.replaceState(null, '', '?estado=' + encodeURIComponent(e)); } catch (err) {}
+    pintar(true);
+  }
+
+  document.querySelectorAll('#estados .chip').forEach(function (b) { b.addEventListener('click', function () { elegirEstado(b.dataset.estado); }); });
+  document.getElementById('buscar').addEventListener('input', function () { pintar(false); });
+  document.getElementById('material').addEventListener('change', function () { pintar(true); });
+  document.querySelectorAll('.filtro-tipo').forEach(function (c) { c.addEventListener('change', function () { pintar(true); }); });
+
+  var inicial = JSON.parse(document.getElementById('estado-inicial').textContent);
+  var botones = Array.prototype.map.call(document.querySelectorAll('#estados .chip'), function (b) { return b.dataset.estado; });
+  elegirEstado(botones.indexOf(inicial) >= 0 ? inicial : botones[0]);
+})();
+</script>
+{% endblock %}{% endblock %}

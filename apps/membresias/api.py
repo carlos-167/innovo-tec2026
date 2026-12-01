@@ -12,6 +12,7 @@ def datos(user, request=None):
     return {
         "requerida": r["requerida"],
         "activa": r["activa"],
+        "plan": r["plan"],
         "vigente_hasta": r["vigente_hasta"].isoformat() if r["vigente_hasta"] else None,
         "dias_restantes": r["dias_restantes"],
         "precio": f"{r['precio']:.2f}",
@@ -35,14 +36,15 @@ class MembresiaView(APIView):
 
 
 class PagarMembresiaView(APIView):
-    """POST /api/v1/membresia/pagar/ {metodo, titular?, numero?} · pago SIMULADO, queda pendiente de validación."""
+    """POST /api/v1/membresia/pagar/ {metodo, titular?, numero?, vence_mes?, vence_anio?} · pago SIMULADO, queda pendiente de validación."""
 
     sin_membresia = True
 
     def post(self, request):
         try:
             servicios.registrar_pago(request.user, request.data.get("metodo", ""),
-                                     request.data.get("titular", ""), request.data.get("numero", ""))
+                                     request.data.get("titular", ""), request.data.get("numero", ""),
+                                     request.data.get("vence_mes"), request.data.get("vence_anio"))
         except servicios.ErrorMembresia as e:
             return Response({"detalle": str(e)}, status=400)
         return Response(datos(request.user), status=201)

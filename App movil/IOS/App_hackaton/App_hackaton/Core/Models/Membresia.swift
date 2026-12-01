@@ -50,7 +50,7 @@ nonisolated struct Membresia: Hashable, Sendable {
     var pendiente: PagoPendiente?
     var rechazo: Rechazo?
 
-    /// Sin membresía activa la cuenta solo puede ver la pantalla de pago.
+    /// Sin membresía activa la cuenta usa el plan gratuito (donaciones y mapa).
     var bloquea: Bool { requerida && !activa }
 }
 

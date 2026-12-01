@@ -7,8 +7,7 @@
 //  Reglas que protege:
 //  - Aceptar es un COMPROMISO comercial, no una entrega: por eso se guardan
 //    cantidad acordada, entregada y aceptada por separado.
-//  - Los porcentajes de comisión se congelan al aceptar.
-//  - Cada venta genera dos comisiones independientes (generador y comprador).
+//  - LÜMA no cobra comisiones: el ingreso de la plataforma es la membresía.
 //  - Todo cambio de estado queda en el historial.
 //
 
@@ -86,17 +85,23 @@ nonisolated struct Operacion: Identifiable, Hashable, Codable, Sendable {
         var etiqueta: String {
             switch self {
             case .directo: "Pago directo entre participantes"
-            case .plataforma: "Pago mediante EcoCircular"
+            case .plataforma: "Pago mediante LÜMA"
             }
         }
         var explicacion: String {
             switch self {
             case .directo:
-                "El material se paga directamente al generador. EcoCircular solo cobra su comisión a cada parte."
+                "El material se paga directamente al generador. LÜMA no cobra comisión."
             case .plataforma:
-                "El comprador paga a EcoCircular; la plataforma liquida al generador descontando comisiones (simulado)."
+                "El comprador paga a través de LÜMA y la plataforma entrega el monto íntegro al generador (simulado)."
             }
         }
+    }
+
+    /// Papel de cada participante en la operación.
+    nonisolated enum Parte: String, Codable, CaseIterable, Sendable {
+        case generador, comprador
+        var etiqueta: String { self == .generador ? "Generador" : "Comprador" }
     }
 
     nonisolated struct CambioEstado: Hashable, Codable, Sendable {
@@ -123,14 +128,10 @@ nonisolated struct Operacion: Identifiable, Hashable, Codable, Sendable {
     var cantidadAcordada: Decimal
     var cantidadEntregada: Decimal?
     var cantidadAceptada: Decimal?
-    // Tarifas congeladas en el momento de aceptar.
-    var porcentajeGenerador: Decimal
-    var porcentajeComprador: Decimal
     var modalidadCobro: ModalidadCobro
     var estado: Estado
     var historial: [CambioEstado]
     var pesos: [RegistroPeso]
-    var comisiones: [Comision]
     var creadaEn: Date
     /// Siguientes pasos que indica la API («programar», «registrar_entrega»…). nil si el servidor no las envía.
     var accionesServidor: [String]? = nil
@@ -151,30 +152,20 @@ nonisolated struct Operacion: Identifiable, Hashable, Codable, Sendable {
     /// V = Q × P con Q = cantidad ACEPTADA. `nil` mientras no haya aceptación o si no es venta.
     var valorComercial: Decimal? {
         guard modalidad == .venta, let aceptada = cantidadAceptada else { return nil }
-        return Comisiones.valorComercial(cantidad: aceptada, precio: precioUnitario)
+        return Valores.valorComercial(cantidad: aceptada, precio: precioUnitario)
     }
 
     /// Valor estimado con la cantidad acordada (solo informativo, no se cobra sobre él).
     var valorEstimado: Decimal {
-        Comisiones.valorComercial(cantidad: cantidadAcordada, precio: precioUnitario)
+        Valores.valorComercial(cantidad: cantidadAcordada, precio: precioUnitario)
     }
 
     func participa(_ usuarioId: Int) -> Bool { generadorId == usuarioId || compradorId == usuarioId }
 
-    func parte(de usuarioId: Int) -> Comision.Parte? {
+    func parte(de usuarioId: Int) -> Parte? {
         if generadorId == usuarioId { return .generador }
         if compradorId == usuarioId { return .comprador }
         return nil
-    }
-
-    func porcentaje(de parte: Comision.Parte) -> Decimal {
-        parte == .generador ? porcentajeGenerador : porcentajeComprador
-    }
-
-    /// RNF-013: cada participante ve solo su propia comisión.
-    func comisionVisible(para usuarioId: Int) -> Comision? {
-        guard let parte = parte(de: usuarioId) else { return nil }
-        return comisiones.first { $0.parte == parte }
     }
 
     /// Último registro de peso de una etapa.
@@ -197,47 +188,6 @@ nonisolated struct Operacion: Identifiable, Hashable, Codable, Sendable {
         let anio = Calendar(identifier: .gregorian).component(.year, from: fecha)
         return "EC-\(anio)-\(String(format: "%06d", id))"
     }
-}
-
-// MARK: - Comisión
-
-nonisolated struct Comision: Hashable, Codable, Sendable {
-
-    nonisolated enum Parte: String, Codable, CaseIterable, Sendable {
-        case generador, comprador
-        var etiqueta: String { self == .generador ? "Generador" : "Comprador" }
-    }
-
-    /// RN-010: calculada, exigible, cobrada y facturada son estados distintos.
-    nonisolated enum Estado: String, Codable, CaseIterable, Sendable, EstadoMostrable {
-        case calculada, exigible, cobrada, facturada, cancelada
-
-        var etiqueta: String {
-            switch self {
-            case .calculada: "Calculada"
-            case .exigible: "Exigible"
-            case .cobrada: "Cobrada"
-            case .facturada: "Facturada"
-            case .cancelada: "Cancelada"
-            }
-        }
-
-        var tono: Tono {
-            switch self {
-            case .calculada: .info
-            case .exigible: .aviso
-            case .cobrada, .facturada: .exito
-            case .cancelada: .neutro
-            }
-        }
-    }
-
-    var parte: Parte
-    var porcentaje: Decimal
-    /// Valor comercial V sobre el que se calculó.
-    var base: Decimal
-    var monto: Decimal
-    var estado: Estado
 }
 
 // MARK: - Registro de peso

@@ -83,7 +83,9 @@ struct PublicarAlimentoForm: View {
 
                 Section("Entrega") {
                     Picker("Modalidad", selection: $borrador.modalidad) {
-                        ForEach(PublicacionAlimento.Modalidad.allCases) { Text($0.etiqueta).tag($0) }
+                        ForEach(store.usuario?.planGratuito == true ? [.donacion] : PublicacionAlimento.Modalidad.allCases) {
+                            Text($0.etiqueta).tag($0)
+                        }
                     }
                     .pickerStyle(.segmented)
                     if borrador.modalidad == .ventaDescuento {

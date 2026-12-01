@@ -91,9 +91,9 @@
   <div class="tarjeta p-5"><p class="kpi-etiqueta">Valor intermediado</p><p class="kpi-valor">{{ d.valor_intermediado|dinero }}</p><p class="kpi-nota">Ticket prom. {{ d.ticket_promedio|dinero }}</p></div>
   <div class="tarjeta p-5"><p class="kpi-etiqueta">Conversión</p><p class="kpi-valor">{{ d.tasa_conversion|floatformat:1 }}%</p><p class="kpi-nota">completadas / solicitudes válidas</p></div>
   <div class="tarjeta p-5"><p class="kpi-etiqueta">Cancelación</p><p class="kpi-valor">{{ d.tasa_cancelacion|floatformat:1 }}%</p><p class="kpi-nota">{{ d.empresas_participantes }} empresas participantes</p></div>
-  <div class="rounded-2xl bg-eco-100/60 p-5"><p class="kpi-etiqueta text-emerald-800">Comisiones cobradas</p><p class="kpi-valor text-emerald-900">{{ d.comisiones.ingreso_cobrado|dinero }}</p></div>
-  <div class="tarjeta p-5"><p class="kpi-etiqueta">Comisiones calculadas</p><p class="kpi-valor">{{ d.comisiones.calculada|dinero }}</p></div>
-  <div class="tarjeta p-5"><p class="kpi-etiqueta">Comisiones exigibles</p><p class="kpi-valor">{{ d.comisiones.exigible|dinero }}</p></div>
+  <div class="rounded-2xl bg-eco-100/60 p-5"><p class="kpi-etiqueta text-emerald-800">Ingresos por membresías</p><p class="kpi-valor text-emerald-900">{{ d.membresias.ingreso_total|dinero }}</p><p class="kpi-nota">Este mes {{ d.membresias.ingreso_mes|dinero }} · pagos simulados</p></div>
+  <div class="tarjeta p-5"><p class="kpi-etiqueta">Membresías activas</p><p class="kpi-valor">{{ d.membresias.activas }}</p></div>
+  <div class="tarjeta p-5"><p class="kpi-etiqueta">Pagos por validar</p><p class="kpi-valor">{{ d.membresias.pendientes }}</p></div>
 </div>
 
 <div class="mb-6 grid gap-4 lg:grid-cols-2">

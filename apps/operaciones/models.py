@@ -54,10 +54,6 @@ class Operacion(models.Model):
     cantidad_aprovechada = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     precio_unitario = models.DecimalField(max_digits=12, decimal_places=2)
 
-    # Porcentajes congelados al aceptar (sección 3.1)
-    pct_generador = models.DecimalField(max_digits=5, decimal_places=2, default=0)
-    pct_comprador = models.DecimalField(max_digits=5, decimal_places=2, default=0)
-
     modalidad_cobro = models.CharField(max_length=12, choices=MODALIDADES_COBRO, default=DIRECTO)
     estado = models.CharField(max_length=20, choices=ESTADOS, default=ACEPTADA)
     estado_previo_disputa = models.CharField(max_length=20, blank=True)
@@ -92,23 +88,6 @@ class Operacion(models.Model):
         return redondear(self.cantidad_base * self.precio_unitario)
 
     @property
-    def comision_generador_calculada(self):
-        return redondear(self.valor_comercial * self.pct_generador / 100)
-
-    @property
-    def comision_comprador_calculada(self):
-        return redondear(self.valor_comercial * self.pct_comprador / 100)
-
-    @property
-    def ingreso_intermediacion(self):
-        return self.comision_generador_calculada + self.comision_comprador_calculada
-
-    @property
-    def genera_comision(self):
-        # RN-006 y RN-007: donaciones e intercambios no generan comisión automática
-        return self.tipo == "venta"
-
-    @property
     def unidad(self):
         return self.publicacion.unidad
 
@@ -138,30 +117,6 @@ class Operacion(models.Model):
             return "comprador"
         return None
 
-    # --- comisiones ---
-    def recalcular_comisiones(self, usuario=None, motivo="Cálculo inicial"):
-        """Crea o ajusta las dos comisiones independientes. Conserva historial (RN-009)."""
-        if not self.genera_comision:
-            return
-        for parte, pct in (("generador", self.pct_generador), ("comprador", self.pct_comprador)):
-            monto = redondear(self.valor_comercial * pct / 100)
-            com, creada = Comision.objects.get_or_create(
-                operacion=self, parte=parte,
-                defaults={"porcentaje": pct, "base": self.valor_comercial, "monto": monto},
-            )
-            if not creada and (com.monto != monto or com.base != self.valor_comercial) and com.estado in (Comision.CALCULADA, Comision.EXIGIBLE):
-                AjusteComision.objects.create(
-                    comision=com, monto_anterior=com.monto, monto_nuevo=monto, base_anterior=com.base,
-                    base_nueva=self.valor_comercial, motivo=motivo, usuario=usuario,
-                )
-                com.base, com.monto, com.porcentaje = self.valor_comercial, monto, pct
-                com.save()
-            elif creada:
-                AjusteComision.objects.create(
-                    comision=com, monto_anterior=0, monto_nuevo=monto, base_anterior=0,
-                    base_nueva=self.valor_comercial, motivo=motivo, usuario=usuario,
-                )
-
 
 class HistorialOperacion(models.Model):
     operacion = models.ForeignKey(Operacion, on_delete=models.CASCADE, related_name="historial")
@@ -179,51 +134,12 @@ class HistorialOperacion(models.Model):
         return dict(Operacion.ESTADOS).get(self.estado_nuevo, self.estado_nuevo)
 
 
-class Comision(models.Model):
-    CALCULADA, EXIGIBLE, COBRADA, FACTURADA, CANCELADA = "calculada", "exigible", "cobrada", "facturada", "cancelada"
-    ESTADOS = [
-        (CALCULADA, "Calculada"),
-        (EXIGIBLE, "Exigible"),
-        (COBRADA, "Cobrada"),
-        (FACTURADA, "Facturada"),
-        (CANCELADA, "Cancelada"),
-    ]
-    operacion = models.ForeignKey(Operacion, on_delete=models.CASCADE, related_name="comisiones")
-    parte = models.CharField(max_length=10, choices=[("generador", "Generador"), ("comprador", "Comprador")])
-    porcentaje = models.DecimalField(max_digits=5, decimal_places=2)
-    base = models.DecimalField("valor comercial base", max_digits=14, decimal_places=2)
-    monto = models.DecimalField(max_digits=14, decimal_places=2)
-    estado = models.CharField(max_length=10, choices=ESTADOS, default=CALCULADA)
-    actualizada = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        unique_together = ("operacion", "parte")
-        ordering = ["operacion_id", "parte"]
-
-    def __str__(self):
-        return f"Comisión {self.parte} {self.operacion.folio}: ${self.monto}"
-
-
-class AjusteComision(models.Model):
-    comision = models.ForeignKey(Comision, on_delete=models.CASCADE, related_name="ajustes")
-    base_anterior = models.DecimalField(max_digits=14, decimal_places=2)
-    base_nueva = models.DecimalField(max_digits=14, decimal_places=2)
-    monto_anterior = models.DecimalField(max_digits=14, decimal_places=2)
-    monto_nuevo = models.DecimalField(max_digits=14, decimal_places=2)
-    motivo = models.CharField(max_length=200)
-    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
-    fecha = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["fecha"]
-
-
 class Incidencia(models.Model):
     """Disputas y casos especiales."""
 
     ABIERTA, EN_REVISION, RESUELTA, RECHAZADA = "abierta", "en_revision", "resuelta", "rechazada"
     ESTADOS = [(ABIERTA, "Abierta"), (EN_REVISION, "En revisión"), (RESUELTA, "Resuelta"), (RECHAZADA, "Rechazada")]
-    TIPOS = [("cantidad", "Diferencia de cantidad"), ("calidad", "Calidad del material"), ("pago", "Pago o comisión"), ("entrega", "Entrega"), ("otro", "Otro")]
+    TIPOS = [("cantidad", "Diferencia de cantidad"), ("calidad", "Calidad del material"), ("pago", "Pago"), ("entrega", "Entrega"), ("otro", "Otro")]
 
     operacion = models.ForeignKey(Operacion, on_delete=models.CASCADE, related_name="incidencias")
     abierta_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="incidencias")

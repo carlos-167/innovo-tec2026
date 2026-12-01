@@ -57,11 +57,10 @@ struct SolicitarSheet: View {
                 }
 
                 if esVenta {
-                    EstimacionSection(cantidad: cantidad, precio: precio, parte: .comprador,
-                                      porcentaje: Tarifas.comprador)
+                    EstimacionSection(cantidad: cantidad, precio: precio)
                 } else {
                     Section {
-                        Label("\(publicacion.modalidad.etiqueta): no genera comisión.", systemImage: "gift")
+                        Label("\(publicacion.modalidad.etiqueta): sin costo.", systemImage: "gift")
                     }
                 }
 
@@ -148,8 +147,7 @@ struct AceptarSolicitudSheet: View {
                     }
 
                     EstimacionSection(cantidad: solicitud.cantidadSolicitada,
-                                      precio: solicitud.precioPropuesto > 0 ? solicitud.precioPropuesto : (publicacion?.precioUnitario ?? 0),
-                                      parte: .generador, porcentaje: Tarifas.generador)
+                                      precio: solicitud.precioPropuesto > 0 ? solicitud.precioPropuesto : (publicacion?.precioUnitario ?? 0))
                 }
 
                 Section {
@@ -192,26 +190,22 @@ struct AceptarSolicitudSheet: View {
     }
 }
 
-// MARK: - Estimación de valor y comisión
+// MARK: - Estimación de valor
 
-/// V = Q × P y comisión = V × % de la parte. Solo informativo.
+/// V = Q × P. Solo informativo: LÜMA no cobra comisión.
 struct EstimacionSection: View {
     let cantidad: Decimal
     let precio: Decimal
-    let parte: Comision.Parte
-    let porcentaje: Decimal
 
-    private var valor: Decimal { Comisiones.valorComercial(cantidad: max(cantidad, 0), precio: max(precio, 0)) }
-    private var comision: Decimal { Comisiones.comision(valor: valor, porcentaje: porcentaje) }
+    private var valor: Decimal { Valores.valorComercial(cantidad: max(cantidad, 0), precio: max(precio, 0)) }
 
     var body: some View {
         Section {
             LabeledContent("Valor estimado (Q × P)", value: valor.mxn)
-            LabeledContent("Tu comisión estimada (\(porcentaje.porcentaje))", value: comision.mxn)
         } header: {
             Text("Estimación")
         } footer: {
-            Text("La tarifa se congela al aceptar. La comisión definitiva se calcula con la cantidad que el comprador acepte al recibir, no con la solicitada.")
+            Text("El valor definitivo se calcula con la cantidad que el comprador acepte al recibir. LÜMA no cobra comisión: el servicio se cubre con la membresía.")
         }
     }
 }

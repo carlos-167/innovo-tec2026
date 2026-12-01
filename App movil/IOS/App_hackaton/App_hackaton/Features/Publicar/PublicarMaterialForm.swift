@@ -47,6 +47,10 @@ struct PublicarMaterialForm: View {
         return orden.map { ($0, grupos[$0] ?? []) }
     }
 
+    private var planGratuito: Bool { store.usuario?.planGratuito == true }
+    /// Plan gratuito: solo donaciones.
+    private var modalidadesPermitidas: [Modalidad] { planGratuito ? [.donacion] : Modalidad.allCases }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -81,9 +85,14 @@ struct PublicarMaterialForm: View {
                         .fixedSize()
                     }
                     Picker("Modalidad", selection: $borrador.modalidad) {
-                        ForEach(Modalidad.allCases) { Text($0.etiqueta).tag($0) }
+                        ForEach(modalidadesPermitidas) { Text($0.etiqueta).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    if planGratuito {
+                        Text("Con el plan gratuito publicas donaciones. La membresía habilita venta e intercambio.")
+                            .font(.footnote)
+                            .foregroundStyle(Color.ecoTintaSuave)
+                    }
                     if borrador.modalidad == .venta {
                         LabeledContent("Precio por \(borrador.unidad.simbolo)") {
                             TextField("$0.00", value: $borrador.precioUnitario, format: .number)
@@ -120,6 +129,7 @@ struct PublicarMaterialForm: View {
                 }
             }
             .navigationTitle("Publicar material")
+            .onAppear { if planGratuito { borrador.modalidad = .donacion } }
             .navigationBarTitleDisplayMode(.inline)
             .fondoEco()
             .onChange(of: borrador.materialId) { _, nuevo in

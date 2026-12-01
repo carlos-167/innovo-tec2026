@@ -24,8 +24,6 @@
       <dt class="text-slate-500">Aceptada</dt><dd>{% if op.cantidad_aceptada is not None %}{{ op.cantidad_aceptada|num }} {{ op.unidad }}{% else %}—{% endif %}</dd>
       <dt class="text-slate-500">Valor comercial</dt><dd class="font-semibold">{{ op.valor_comercial|dinero }}</dd>
     </dl>
-    <h3 class="mb-1 mt-4 font-semibold">Comisiones</h3>
-    {% for c in comisiones %}<p>{{ c.get_parte_display }} ({{ c.porcentaje|num }}%): {{ c.monto|dinero }} {% badge c.estado c.get_estado_display %}</p>{% empty %}<p class="text-slate-500">Sin comisiones.</p>{% endfor %}
   </div>
 </div>
 <div class="mt-4 grid gap-4 lg:grid-cols-2">

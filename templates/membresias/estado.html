@@ -5,7 +5,7 @@
 <div class="mx-auto max-w-4xl">
   <p class="eyebrow">Membresía</p>
   <h1 class="titulo-pagina">Tu acceso a LÜMA</h1>
-  <p class="subtitulo mt-1 mb-6">Para publicar, solicitar y operar en la web y en la app necesitas una membresía activa.</p>
+  <p class="subtitulo mt-1 mb-6">Con el plan gratuito puedes donar, recibir donaciones y usar el mapa de centros de acopio. La membresía habilita todo lo demás.</p>
 
   {% if m.activa %}
   <div class="tarjeta mb-6 flex flex-wrap items-center justify-between gap-4 p-6">
@@ -27,8 +27,12 @@
   {% else %}
   <div class="tarjeta mb-6 p-6">
     <p class="kpi-etiqueta">Estado</p>
-    <p class="kpi-valor">{% if m.vigente_hasta %}Vencida{% else %}Sin membresía{% endif %}</p>
-    <p class="kpi-nota">{% if m.vigente_hasta %}Venció el {{ m.vigente_hasta|date:"d/m/Y" }}. Renueva para seguir operando.{% else %}Elige tu plan y registra el pago para empezar.{% endif %}</p>
+    <p class="kpi-valor">Plan gratuito</p>
+    <p class="kpi-nota">{% if m.vigente_hasta %}Tu membresía venció el {{ m.vigente_hasta|date:"d/m/Y" }}. {% endif %}Puedes seguir con donaciones y el mapa, o activar la membresía.</p>
+    <div class="mt-3 flex flex-wrap gap-2 text-sm">
+      <a href="{% url 'centros:mapa' %}" class="rounded-lg border px-4 py-2 hover:bg-arena">Ver mapa de centros</a>
+      {% if empresas_usuario %}<a href="{% url 'portal:mis_publicaciones' %}" class="rounded-lg border px-4 py-2 hover:bg-arena">Mis donaciones</a>{% endif %}
+    </div>
     {% if m.rechazo %}
     <p class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
       Tu pago <b>{{ m.rechazo.referencia }}</b> fue rechazado: {{ m.rechazo.motivo_rechazo }}. Puedes registrar uno nuevo.</p>
@@ -43,11 +47,13 @@
       <p class="mt-2 text-2xl font-extrabold">Membresía mensual</p>
       <p class="mt-3 text-4xl font-extrabold">{{ m.precio|dinero }} <span class="text-base font-semibold opacity-80">MXN / mes</span></p>
       <ul class="mt-5 space-y-2 text-sm opacity-90">
-        <li>· Publicar materiales y alimentos</li>
-        <li>· Solicitar y comprar en el marketplace</li>
-        <li>· Operaciones, historial y analista IA</li>
-        <li>· App móvil y web</li>
+        <li>· Vender e intercambiar materiales</li>
+        <li>· Comprar en el marketplace</li>
+        <li>· Venta de alimentos con descuento</li>
+        <li>· Estadísticas, historial y analista IA</li>
+        <li>· Sin comisiones por operación</li>
       </ul>
+      <p class="mt-4 rounded-lg bg-white/10 px-3 py-2 text-xs">Gratis siempre: donaciones y mapa de centros de acopio.</p>
       <p class="mt-5 text-xs opacity-70">Vigencia de {{ m.dias_periodo }} días a partir de la validación{% if m.activa %} (se suma a tu periodo actual){% endif %}.</p>
     </section>
 
@@ -72,14 +78,24 @@
           <input id="numero" name="numero" inputmode="numeric" maxlength="23" class="w-full rounded-lg px-3" placeholder="4242 4242 4242 4242" autocomplete="off">
         </div>
         <div>
-          <label class="mb-1 block text-sm font-medium" for="vence">Vence</label>
-          <input id="vence" maxlength="5" class="w-full rounded-lg px-3" placeholder="MM/AA" autocomplete="off">
+          <span class="mb-1 block text-sm font-medium">Vence</span>
+          <div class="flex gap-2">
+            <select name="vence_mes" id="vence_mes" class="w-full rounded-lg px-2" aria-label="Mes de vencimiento" required>
+              <option value="">Mes</option>
+              {% for v, l in meses %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+            <select name="vence_anio" id="vence_anio" class="w-full rounded-lg px-2" aria-label="Año de vencimiento" required>
+              <option value="">Año</option>
+              {% for a in anios %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+            </select>
+          </div>
+          <p id="error-vence" class="mt-1 hidden text-xs text-red-600">La tarjeta está vencida.</p>
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium" for="cvv">CVV</label>
           <input id="cvv" maxlength="4" inputmode="numeric" class="w-full rounded-lg px-3" placeholder="123" autocomplete="off">
         </div>
-        <p class="text-xs text-slate-500 sm:col-span-2">Solo se guardan los últimos 4 dígitos; la fecha y el CVV no se envían.</p>
+        <p class="text-xs text-slate-500 sm:col-span-2">Solo se guardan los últimos 4 dígitos; la fecha se valida pero no se guarda y el CVV no se envía.</p>
       </div>
       <p id="aviso-otro" class="hidden rounded-lg bg-arena px-3 py-2 text-sm">Se generará una referencia simulada para el pago.</p>
 
@@ -113,10 +129,26 @@
 (function () {
   var f = document.getElementById('form-pago');
   if (!f) return;
+  var mes = document.getElementById('vence_mes'), anio = document.getElementById('vence_anio');
+  var hoyMes = {{ hoy.month }}, hoyAnio = {{ hoy.year }};
+  function vencida() {
+    return mes.value && anio.value && (+anio.value < hoyAnio || (+anio.value === hoyAnio && +mes.value < hoyMes));
+  }
+  function revisarFecha() {
+    var mala = vencida();
+    document.getElementById('error-vence').classList.toggle('hidden', !mala);
+    mes.setCustomValidity(mala ? 'La tarjeta está vencida.' : '');
+    // En el año actual solo se ofrecen los meses que faltan.
+    Array.prototype.forEach.call(mes.options, function (o) {
+      o.disabled = !!o.value && +anio.value === hoyAnio && +o.value < hoyMes;
+    });
+  }
   function actualizar() {
     var tarjeta = f.querySelector('input[name=metodo]:checked').value === 'tarjeta';
     document.getElementById('campos-tarjeta').classList.toggle('hidden', !tarjeta);
     document.getElementById('aviso-otro').classList.toggle('hidden', tarjeta);
+    [mes, anio, document.getElementById('titular'), document.getElementById('numero')].forEach(function (c) { c.required = tarjeta; });
+    revisarFecha();
   }
   f.addEventListener('change', actualizar);
   actualizar();

@@ -32,7 +32,10 @@ from apps.cuentas.models import Usuario
 from apps.estadisticas.servicios import _suma_kg
 from apps.marketplace.models import Favorito, HistorialPublicacion, Publicacion, Solicitud
 from apps.operaciones import services as ops
-from apps.operaciones.models import Comision, HistorialOperacion, Operacion
+from apps.membresias import servicios as membresias
+from apps.membresias.permisos import MENSAJE_DONACION
+from apps.membresias.permisos import negar as negar_membresia
+from apps.operaciones.models import HistorialOperacion, Operacion
 from apps.operaciones.services import ErrorNegocio
 
 from . import permisos
@@ -145,6 +148,8 @@ class YoView(APIView):
 class CatalogoView(APIView):
     """GET /api/v1/catalogo/ · categorías activas con sus materiales."""
 
+    plan_gratuito = True  # también sin membresía (solo donaciones)
+
     def get(self, request):
         categorias = Categoria.objects.filter(activa=True).prefetch_related("materiales")
         return Response(s.CategoriaSerializer(categorias, many=True).data)
@@ -156,11 +161,13 @@ class NotificacionesView(APIView):
     """GET /notificaciones/: avisos de los últimos 30 días, armados con datos reales
     (solicitudes, cambios de estado de operaciones y moderación). Lo leído lo guarda la app."""
 
+    plan_gratuito = True  # también sin membresía (solo donaciones)
+
     TIPO_POR_ESTADO = {
         Operacion.PROGRAMADA: "recoleccion", Operacion.EN_TRANSITO: "recoleccion",
         Operacion.ENTREGADA: "entrega_confirmada", Operacion.EN_CONFIRMACION: "entrega_confirmada",
         Operacion.CONCILIADA: "entrega_confirmada", Operacion.FINALIZADA: "entrega_confirmada",
-        Operacion.PENDIENTE_PAGO: "comision_pendiente",
+        Operacion.PENDIENTE_PAGO: "pago_pendiente",
     }
 
     def get(self, request):
@@ -213,6 +220,8 @@ class DetectarMaterialView(APIView):
     """POST /ia/detectar-material/ (multipart, campo «foto»): la IA sugiere material, categoría,
     unidad, estado físico, título y descripción para una publicación nueva (app móvil)."""
 
+    plan_gratuito = True  # también sin membresía (solo donaciones)
+
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request):
@@ -231,6 +240,12 @@ class DetectarMaterialView(APIView):
             return Response({"detalle": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
+def _solo_donacion(user, modalidad):
+    """Plan gratuito: solo se publican donaciones."""
+    if modalidad != "donacion" and not membresias.plan_completo(user):
+        negar_membresia(MENSAJE_DONACION)
+
+
 class PublicacionViewSet(viewsets.ReadOnlyModelViewSet):
     """Marketplace: lo que se puede solicitar.
 
@@ -240,6 +255,8 @@ class PublicacionViewSet(viewsets.ReadOnlyModelViewSet):
     POST /publicaciones/{id}/favorito/  ·  DELETE /publicaciones/{id}/favorito/
     GET  /publicaciones/favoritas/
     """
+
+    plan_gratuito = True  # también sin membresía (solo donaciones)
 
     serializer_class = s.PublicacionSerializer
 
@@ -251,6 +268,8 @@ class PublicacionViewSet(viewsets.ReadOnlyModelViewSet):
             return base.filter(Q(estado__in=Publicacion.ESTADOS_VISIBLES) | permisos.q_mias(user, "usuario", "empresa"))
 
         qs = base.filter(estado__in=Publicacion.ESTADOS_VISIBLES)
+        if not membresias.plan_completo(user):
+            qs = qs.filter(modalidad=Publicacion.DONACION)  # plan gratuito: solo donaciones
         p = self.request.query_params
         if p.get("q"):
             q = p["q"].strip()
@@ -293,6 +312,8 @@ class PublicacionViewSet(viewsets.ReadOnlyModelViewSet):
 
         with transaction.atomic():
             pub = get_object_or_404(Publicacion.objects.select_for_update(), pk=pk)
+            if not membresias.plan_completo(user) and pub.modalidad != Publicacion.DONACION:
+                negar_membresia(MENSAJE_DONACION)
             if permisos.es_dueno(user, pub):
                 raise ErrorNegocio("No puedes solicitar tu propia publicación.")
             if pub.estado not in Publicacion.ESTADOS_VISIBLES:
@@ -347,6 +368,8 @@ class MisPublicacionesViewSet(mixins.CreateModelMixin, mixins.UpdateModelMixin, 
     GET   /mis-publicaciones/{id}/solicitudes/
     """
 
+    plan_gratuito = True  # también sin membresía (solo donaciones)
+
     def get_queryset(self):
         qs = (Publicacion.objects.filter(permisos.q_mias(self.request.user, "usuario", "empresa"))
               .select_related("material__categoria", "empresa", "usuario"))
@@ -367,6 +390,7 @@ class MisPublicacionesViewSet(mixins.CreateModelMixin, mixins.UpdateModelMixin, 
             raise PermissionDenied("Para publicar necesitas una cuenta de particular o una empresa verificada.")
         entrada = self.get_serializer(data=request.data)
         entrada.is_valid(raise_exception=True)
+        _solo_donacion(request.user, entrada.validated_data.get("modalidad", Publicacion.VENTA))
         pub = entrada.save(usuario=request.user, estado=Publicacion.PENDIENTE)
         HistorialPublicacion.objects.create(publicacion=pub, usuario=request.user,
                                             descripcion="Publicación creada desde la app y enviada a revisión")
@@ -376,6 +400,7 @@ class MisPublicacionesViewSet(mixins.CreateModelMixin, mixins.UpdateModelMixin, 
         pub = self.get_object()
         entrada = self.get_serializer(pub, data=request.data, partial=kwargs.get("partial", False))
         entrada.is_valid(raise_exception=True)
+        _solo_donacion(request.user, entrada.validated_data.get("modalidad", pub.modalidad))
 
         cambiados = [c for c, v in entrada.validated_data.items() if getattr(pub, c) != v]
         extra = {}
@@ -433,6 +458,8 @@ class SolicitudViewSet(viewsets.ReadOnlyModelViewSet):
     POST /solicitudes/{id}/rechazar/                                        (quien publicó)
     POST /solicitudes/{id}/cancelar/                                        (quien solicitó)
     """
+
+    plan_gratuito = True  # también sin membresía (solo donaciones)
 
     serializer_class = s.SolicitudSerializer
 
@@ -492,7 +519,7 @@ class SolicitudViewSet(viewsets.ReadOnlyModelViewSet):
 # --- Operaciones ---------------------------------------------------------------
 
 class OperacionViewSet(viewsets.ReadOnlyModelViewSet):
-    """Operaciones donde participo (como generador o comprador). Solo veo MI comisión.
+    """Operaciones donde participo (como generador o comprador).
 
     GET  /operaciones/?estado=&activas=1
     POST /operaciones/{id}/programar/            {fecha: "AAAA-MM-DD"}
@@ -504,6 +531,8 @@ class OperacionViewSet(viewsets.ReadOnlyModelViewSet):
     POST /operaciones/{id}/disputa/              {tipo, descripcion}
     """
 
+    plan_gratuito = True  # también sin membresía (solo donaciones)
+
     serializer_class = s.OperacionSerializer
 
     def get_queryset(self):
@@ -511,7 +540,7 @@ class OperacionViewSet(viewsets.ReadOnlyModelViewSet):
         qs = (Operacion.objects
               .filter(permisos.q_mias(user, "generador", "generador_empresa") | permisos.q_mias(user, "comprador", "comprador_empresa"))
               .select_related("publicacion", "generador", "comprador", "generador_empresa", "comprador_empresa")
-              .prefetch_related("historial", "comisiones"))
+              .prefetch_related("historial"))
         p = self.request.query_params
         if p.get("estado"):
             qs = qs.filter(estado=p["estado"])
@@ -520,7 +549,7 @@ class OperacionViewSet(viewsets.ReadOnlyModelViewSet):
         return qs
 
     def _responder(self, op):
-        op = self.get_queryset().get(pk=op.pk)  # recarga historial y comisiones
+        op = self.get_queryset().get(pk=op.pk)  # recarga el historial
         return Response(self.get_serializer(op).data)
 
     def _datos(self, serializer_class):
@@ -595,6 +624,8 @@ class AlimentoViewSet(viewsets.ReadOnlyModelViewSet):
     GET  /alimentos/solicitados/       (los que yo pedí)
     """
 
+    plan_gratuito = True  # también sin membresía (solo donaciones)
+
     serializer_class = s.AlimentoSerializer
 
     def _base(self):
@@ -608,6 +639,8 @@ class AlimentoViewSet(viewsets.ReadOnlyModelViewSet):
             return self._base().filter(Q(estado=PublicacionAlimento.PUBLICADA) | Q(receptor=user)
                                        | permisos.q_mias(user, "establecimiento", "empresa"))
         qs = self._base().filter(estado=PublicacionAlimento.PUBLICADA)
+        if not membresias.plan_completo(user):
+            qs = qs.filter(modalidad=PublicacionAlimento.DONACION)  # plan gratuito: solo donaciones
         p = self.request.query_params
         if p.get("incluir_vencidos") not in ("1", "true"):
             qs = qs.exclude(fecha_caducidad__lt=date.today())
@@ -630,6 +663,8 @@ class AlimentoViewSet(viewsets.ReadOnlyModelViewSet):
         d.is_valid(raise_exception=True)
         with transaction.atomic():
             a = get_object_or_404(PublicacionAlimento.objects.select_for_update(), pk=pk)
+            if not membresias.plan_completo(user) and a.modalidad != PublicacionAlimento.DONACION:
+                negar_membresia(MENSAJE_DONACION)
             if permisos.es_dueno(user, a, "establecimiento", "empresa"):
                 raise ErrorNegocio("No puedes solicitar tu propio alimento.")
             if a.vencido:
@@ -659,6 +694,8 @@ class MisAlimentosViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet
     POST /mis-alimentos/{id}/cancelar/
     """
 
+    plan_gratuito = True  # también sin membresía (solo donaciones)
+
     def get_queryset(self):
         return (PublicacionAlimento.objects.filter(permisos.q_mias(self.request.user, "establecimiento", "empresa"))
                 .select_related("establecimiento", "empresa"))
@@ -671,6 +708,7 @@ class MisAlimentosViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet
             raise PermissionDenied("Para publicar necesitas una cuenta de particular o una empresa verificada.")
         entrada = self.get_serializer(data=request.data)
         entrada.is_valid(raise_exception=True)
+        _solo_donacion(request.user, entrada.validated_data.get("modalidad", PublicacionAlimento.DONACION))
         a = entrada.save(establecimiento=request.user, estado=PublicacionAlimento.PENDIENTE)
         return Response(s.AlimentoSerializer(a, context=self.get_serializer_context()).data, status=status.HTTP_201_CREATED)
 
@@ -755,15 +793,6 @@ class EstadisticasView(APIView):
             "aprovechada": _suma_kg(vigentes, "cantidad_aprovechada", "publicacion__"),
         }
 
-        mis_comisiones = Comision.objects.filter(
-            Q(parte="generador", operacion__in=Operacion.objects.filter(q_gen))
-            | Q(parte="comprador", operacion__in=Operacion.objects.filter(q_com))
-        )
-        comisiones = {
-            estado: mis_comisiones.filter(estado=estado).aggregate(t=Coalesce(Sum("monto"), Value(CERO), output_field=DEC))["t"]
-            for estado, _ in Comision.ESTADOS
-        }
-
         mis_alimentos = PublicacionAlimento.objects.filter(
             permisos.q_mias(user, "establecimiento", "empresa") | Q(receptor=user)
         ).filter(estado=PublicacionAlimento.ENTREGADA)
@@ -777,6 +806,5 @@ class EstadisticasView(APIView):
                 "completadas": operaciones.filter(estado__in=[Operacion.CONCILIADA, Operacion.FINALIZADA]).count(),
                 "canceladas": operaciones.filter(estado=Operacion.CANCELADA).count(),
             },
-            "mis_comisiones": {k: str(v) for k, v in comisiones.items()},
             "alimentos_rescatados_kg": str(alimentos_kg),
         })

@@ -3,10 +3,8 @@ from django.db.models.signals import post_migrate
 
 
 def sembrar_datos_base(sender, **kwargs):
-    """Tras migrar: roles R01-R09, las diez categorías iniciales y una tarifa general."""
-    from decimal import Decimal
-
-    from apps.catalogo.models import Categoria, TarifaComision
+    """Tras migrar: roles R01-R09 y las diez categorías iniciales."""
+    from apps.catalogo.models import Categoria
     from apps.cuentas.models import Rol
 
     for codigo, nombre, descripcion in Rol.CATALOGO:
@@ -20,9 +18,6 @@ def sembrar_datos_base(sender, **kwargs):
     ]
     for nombre, tipo in categorias:
         Categoria.objects.get_or_create(nombre=nombre, defaults={"tipo": tipo})
-
-    if not TarifaComision.objects.exists():
-        TarifaComision.objects.create(nombre="Tarifa general (ilustrativa)", pct_generador=Decimal("5.00"), pct_comprador=Decimal("5.00"))
 
 
 class CuentasConfig(AppConfig):

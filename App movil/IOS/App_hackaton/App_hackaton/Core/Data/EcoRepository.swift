@@ -17,9 +17,12 @@ protocol EcoRepository: AnyObject {
     func sesionGuardada() async throws -> Usuario?
     func cerrarSesion() async
 
+    // Mapa de centros de acopio (también en el plan gratuito)
+    func centrosAcopio() async throws -> MapaCentros
+
     // Membresía (pago simulado, lo valida un administrador)
     func membresia() async throws -> Membresia
-    func pagarMembresia(metodo: Membresia.Metodo, titular: String, numero: String) async throws -> Membresia
+    func pagarMembresia(metodo: Membresia.Metodo, titular: String, numero: String, venceMes: Int, venceAnio: Int) async throws -> Membresia
 
     // Lecturas
     func materiales() async throws -> [Material]

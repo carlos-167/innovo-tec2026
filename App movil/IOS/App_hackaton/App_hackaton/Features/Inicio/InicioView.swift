@@ -42,6 +42,8 @@ struct InicioView: View {
                 estadoConexion
                 tarjetaActividad
                 accionesRapidas
+                AccesoCentros()
+                if store.usuario?.planGratuito == true { AvisoPlanGratuito() }
                 seccionCercanas
                 impacto
             }

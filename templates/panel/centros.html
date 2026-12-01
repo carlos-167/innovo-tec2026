@@ -1,0 +1,40 @@
+{% extends "panel/base_panel.html" %}
+{% block seccion %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">Mapa</p>
+    <h1 class="titulo-pagina">Centros de acopio</h1>
+    <p class="subtitulo mt-1">Lo que aquí se da de alta aparece en el mapa de la web y de la app (también en el plan gratuito).</p>
+  </div>
+  <div class="flex gap-2">
+    <a class="rounded-lg border px-4 py-2 text-sm hover:bg-arena" href="{% url 'centros:mapa' %}">Ver mapa</a>
+    <a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'panel:centro_nuevo' %}">+ Nuevo centro</a>
+  </div>
+</div>
+<form class="mb-4 flex flex-wrap gap-2 text-sm">
+  <input name="q" maxlength="100" value="{{ q }}" placeholder="Nombre, municipio o dirección" class="rounded-lg border px-3 py-2">
+  <select name="estado" class="rounded-lg border px-3 py-2"><option value="">Todos los estados</option>
+    {% for e in entidades %}<option {% if estado == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+  <button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Filtrar</button>
+</form>
+<div class="overflow-x-auto tarjeta"><table class="w-full text-left text-sm">
+  <thead class="tabla-cab"><tr><th class="px-4 py-2">Centro</th><th>Tipo</th><th>Ubicación</th><th>Recibe</th><th>Estado</th><th></th></tr></thead>
+  <tbody class="divide-y">
+  {% for c in pagina %}
+    <tr class="hover:bg-arena">
+      <td class="px-4 py-3"><b>{{ c.nombre }}</b><br><span class="text-xs text-slate-500">{{ c.direccion }}</span></td>
+      <td>{{ c.get_tipo_display }}</td>
+      <td>{{ c.municipio }}, {{ c.estado_geo }}</td>
+      <td class="text-xs">{% for cat in c.categorias.all %}{{ cat.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+      <td>{% if c.activo %}<span class="chip activo" style="padding:.15rem .6rem">Visible</span>{% else %}<span class="chip" style="padding:.15rem .6rem">Oculto</span>{% endif %}</td>
+      <td class="space-x-2 whitespace-nowrap px-2 text-right">
+        <a class="text-eco-700 underline" href="{% url 'panel:centro_editar' c.pk %}">Editar</a>
+        <form class="inline" method="post" action="{% url 'panel:centro_borrar' c.pk %}" onsubmit="return confirm('¿Eliminar este centro?')">{% csrf_token %}<button class="text-red-600 hover:underline">Eliminar</button></form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="px-4 py-10 text-center text-slate-500">Aún no hay centros. Agrega el primero con «+ Nuevo centro».</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% include "partials/_paginacion.html" %}
+{% endblock %}

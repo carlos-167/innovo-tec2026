@@ -21,6 +21,7 @@ final class AppStore {
     private(set) var operaciones: [Operacion] = []
     private(set) var alimentos: [PublicacionAlimento] = []
     private(set) var notificaciones: [Notificacion] = []
+    private(set) var mapaCentros = MapaCentros(entidades: ["Hidalgo", "Ciudad de México"], centros: [])
 
     private(set) var cargando = false
     private(set) var errorDeCarga: String?
@@ -63,6 +64,13 @@ final class AppStore {
         publicaciones = []
     }
 
+    // MARK: - Centros de acopio
+
+    /// Carga el mapa de centros; si falla, conserva lo último que se tenía.
+    func cargarCentros() async throws {
+        mapaCentros = try await repositorio.centrosAcopio()
+    }
+
     // MARK: - Membresía
 
     /// Vuelve a consultar la cuenta (p. ej. después de que un administrador aprobó el pago).
@@ -71,9 +79,10 @@ final class AppStore {
     }
 
     /// Pago SIMULADO: queda pendiente hasta que administración lo valida.
-    func pagarMembresia(metodo: Membresia.Metodo, titular: String, numero: String) async throws {
+    func pagarMembresia(metodo: Membresia.Metodo, titular: String, numero: String, venceMes: Int, venceAnio: Int) async throws {
         _ = try sesion()
-        let estado = try await repositorio.pagarMembresia(metodo: metodo, titular: titular, numero: numero)
+        let estado = try await repositorio.pagarMembresia(metodo: metodo, titular: titular, numero: numero,
+                                                         venceMes: venceMes, venceAnio: venceAnio)
         usuario?.membresia = estado
     }
 
@@ -87,11 +96,6 @@ final class AppStore {
             // Datos de la cuenta al día (p. ej. cuando un administrador verifica la empresa).
             if let actualizado = try await repositorio.sesionGuardada() {
                 self.usuario = actualizado
-                // Sin membresía activa el servidor rechaza lo demás: solo se muestra la pantalla de pago.
-                if actualizado.bloqueadoPorMembresia {
-                    errorDeCarga = nil
-                    return
-                }
             }
             materiales = try await repositorio.materiales()
             publicaciones = try await repositorio.publicaciones()

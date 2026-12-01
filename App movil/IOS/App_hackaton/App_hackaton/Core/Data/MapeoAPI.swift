@@ -83,13 +83,6 @@ nonisolated struct SolicitudDTO: Decodable {
     let creada: String
 }
 
-nonisolated struct ComisionDTO: Decodable {
-    let porcentaje: String
-    let base: String
-    let monto: String
-    let estado: String
-}
-
 nonisolated struct HistorialDTO: Decodable {
     let estadoAnterior: String
     let estadoNuevo: String
@@ -112,8 +105,6 @@ nonisolated struct OperacionDTO: Decodable {
     let cantidadEntregada: String?
     let cantidadAceptada: String?
     let cantidadAprovechada: String?
-    let miPorcentaje: String?
-    let miComision: ComisionDTO?
     let modalidadCobro: String
     let estado: String
     let creada: String
@@ -297,13 +288,12 @@ nonisolated enum MapeoAPI {
         )
     }
 
-    /// La API solo revela MI papel y MI comisión (RNF-013); la contraparte queda con id -1.
+    /// La API solo revela MI papel (RNF-013); la contraparte queda con id -1.
     static func operacion(_ d: OperacionDTO, yo: Int) -> Operacion {
         let soyGenerador = d.miRol == "generador"
         let soyComprador = d.miRol == "comprador"
         let unidadOp = unidad(d.unidad)
         let creada = FechaAPI.fecha(d.creada) ?? .now
-        let miPorcentaje = decimal0(d.miPorcentaje)
 
         var pesos: [RegistroPeso] = [
             RegistroPeso(etapa: .acordada, cantidad: decimal0(d.cantidadAcordada), unidad: unidadOp, registradoPor: nil, fecha: creada)
@@ -316,12 +306,6 @@ nonisolated enum MapeoAPI {
                 pesos.append(RegistroPeso(etapa: etapa, cantidad: cantidad, unidad: unidadOp, registradoPor: nil, fecha: creada))
             }
         }
-
-        let comisiones: [Comision] = d.miComision.map { c in
-            [Comision(parte: soyGenerador ? .generador : .comprador,
-                      porcentaje: decimal0(c.porcentaje), base: decimal0(c.base), monto: decimal0(c.monto),
-                      estado: Comision.Estado(rawValue: c.estado) ?? .calculada)]
-        } ?? []
 
         let historial = d.historial.map { h in
             Operacion.CambioEstado(anterior: Operacion.Estado(rawValue: h.estadoAnterior),
@@ -345,13 +329,10 @@ nonisolated enum MapeoAPI {
             cantidadAcordada: decimal0(d.cantidadAcordada),
             cantidadEntregada: decimal(d.cantidadEntregada),
             cantidadAceptada: decimal(d.cantidadAceptada),
-            porcentajeGenerador: soyGenerador ? miPorcentaje : 0,
-            porcentajeComprador: soyComprador ? miPorcentaje : 0,
             modalidadCobro: Operacion.ModalidadCobro(rawValue: d.modalidadCobro) ?? .directo,
             estado: Operacion.Estado(rawValue: d.estado) ?? .aceptada,
             historial: historial,
             pesos: pesos,
-            comisiones: comisiones,
             creadaEn: creada,
             accionesServidor: d.acciones
         )

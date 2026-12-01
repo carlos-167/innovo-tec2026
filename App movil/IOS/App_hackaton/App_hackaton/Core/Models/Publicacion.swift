@@ -22,7 +22,6 @@ nonisolated enum Modalidad: String, Codable, CaseIterable, Identifiable, Sendabl
 
     /// RN-006: las donaciones no generan comisión porcentual.
     /// RN-007: los intercambios no cobran comisión hasta tener regla de valoración.
-    var generaComision: Bool { self == .venta }
 }
 
 // MARK: - Publicación

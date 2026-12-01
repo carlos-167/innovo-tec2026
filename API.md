@@ -41,11 +41,11 @@ Base: `http://<servidor>/api/v1/` · JSON · Django REST Framework.
 | GET | `solicitudes/?tipo=enviadas\|recibidas&estado=` | Solicitudes |
 | POST | `solicitudes/{id}/aceptar/` | `{modalidad_cobro: "directo"\|"plataforma"}` → crea la operación (quien publicó) |
 | POST | `solicitudes/{id}/rechazar/` · `cancelar/` | Rechazar (quien publicó) / cancelar (quien solicitó) |
-| GET | `operaciones/?estado=&activas=1` | Operaciones donde participo; incluye `mi_rol`, `mi_comision` y `acciones` |
+| GET | `operaciones/?estado=&activas=1` | Operaciones donde participo; incluye `mi_rol` y `acciones` |
 | POST | `operaciones/{id}/programar/` | `{fecha: "AAAA-MM-DD"}` |
 | POST | `operaciones/{id}/en-transito/` | |
 | POST | `operaciones/{id}/registrar-entrega/` | `{cantidad_entregada}` |
-| POST | `operaciones/{id}/confirmar-recepcion/` | `{cantidad_aceptada, cantidad_aprovechada?}`, solo el comprador; recalcula las comisiones sobre lo aceptado |
+| POST | `operaciones/{id}/confirmar-recepcion/` | `{cantidad_aceptada, cantidad_aprovechada?}`, solo el comprador; el valor comercial se calcula sobre lo aceptado |
 | POST | `operaciones/{id}/aprovechamiento/` | `{cantidad_aprovechada}`, no más que lo aceptado |
 | POST | `operaciones/{id}/cancelar/` | `{motivo?}`, libera la reserva |
 | POST | `operaciones/{id}/disputa/` | `{tipo: cantidad\|calidad\|pago\|entrega\|otro, descripcion}` |
@@ -56,7 +56,7 @@ Base: `http://<servidor>/api/v1/` · JSON · Django REST Framework.
 | POST | `mis-alimentos/{id}/entregar/` | `{cantidad_entregada, cantidad_recuperada?}` |
 | POST | `mis-alimentos/{id}/no-aprovechado/` · `cancelar/` | |
 | GET | `articulos/` · `articulos/{slug}/` | Contenido «Aprende» (sin token) |
-| GET | `estadisticas/` | Mis seis cantidades en kg, operaciones, mis comisiones por estado y kg de alimentos rescatados |
+| GET | `estadisticas/` | Mis seis cantidades en kg, operaciones y kg de alimentos rescatados |
 
 ## Flujo de una operación (lo que la app debe ofrecer)
 
@@ -97,11 +97,19 @@ Errores: 400 sin foto o muy grande; 503 si falta `GROQ_API_KEY`, se alcanzó el 
 
 ## Membresía (pago simulado)
 
-Las cuentas que no son de administración necesitan una membresía activa. Sin ella, todos los endpoints
-responden **403** con `{"detalle": "...", "codigo": "membresia_inactiva"}`, excepto `yo/`, `auth/logout/`
-y los dos de abajo. `GET yo/` incluye el campo `membresia` con el mismo formato.
+Sin membresía activa la cuenta usa el **plan gratuito**: puede ver, publicar y solicitar **solo donaciones**
+(materiales y alimentos), seguir esas operaciones, ver notificaciones y el mapa de centros (`centros/`).
+Lo demás (p. ej. `estadisticas/`, o tocar una venta/intercambio) responde **403** con
+`{"detalle": "...", "codigo": "membresia_inactiva"}`. Los listados de `publicaciones/` y `alimentos/`
+solo devuelven donaciones. `GET yo/` incluye `membresia` con el mismo formato (`plan`: `gratuito` | `completo`).
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `membresia/` | Estado: `requerida`, `activa`, `vigente_hasta`, `dias_restantes`, `precio`, `moneda`, `periodo`, `dias_periodo`, `pendiente` `{referencia, monto, metodo, creado}` o null, `rechazo` `{referencia, motivo}` o null |
-| POST | `membresia/pagar/` | `{metodo: tarjeta\|transferencia\|oxxo, titular?, numero?}` — pago **simulado** (no hay cargo); queda pendiente hasta que un administrador lo apruebe en `/panel/membresias/`. Con tarjeta solo se guardan los últimos 4 dígitos. Responde 201 con el estado. |
+| POST | `membresia/pagar/` | `{metodo: tarjeta\|transferencia\|oxxo, titular?, numero?, vence_mes?, vence_anio?}` — pago **simulado** (no hay cargo); queda pendiente hasta que un administrador lo apruebe en `/panel/membresias/`. Con tarjeta solo se guardan los últimos 4 dígitos. Responde 201 con el estado. |
+
+## Centros de acopio
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `centros/?estado=` | `{entidades: [...], principales: ["Hidalgo", "Ciudad de México"], centros: [{id, nombre, tipo, tipo_display, descripcion, direccion, municipio, estado_geo, latitud, longitud, categorias, horario, telefono, sitio_web}]}`. Disponible en el plan gratuito. Los centros se capturan en `/panel/centros/`. |

@@ -29,7 +29,6 @@ struct OperacionDetalleView: View {
 
     private func contenido(_ op: Operacion, usuario: Usuario) -> some View {
         let soyComprador = op.compradorId == usuario.id
-        let miParte = op.parte(de: usuario.id)
 
         return List {
             Section {
@@ -68,22 +67,8 @@ struct OperacionDetalleView: View {
                     } else {
                         LabeledContent("Valor estimado (acordada × precio)", value: op.valorEstimado.mxn)
                     }
-                    if let miParte {
-                        LabeledContent("Tu tarifa (congelada)", value: op.porcentaje(de: miParte).porcentaje)
-                    }
-                    if let comision = op.comisionVisible(para: usuario.id) {
-                        LabeledContent("Tu comisión") {
-                            HStack {
-                                Text(comision.monto.mxn).monospacedDigit().bold()
-                                StatusBadge(comision.estado)
-                            }
-                        }
-                    } else {
-                        LabeledContent("Tu comisión", value: "Se calcula al confirmar la entrega")
-                            .foregroundStyle(.secondary)
-                    }
                 } header: {
-                    Text("Comisión EcoCircular")
+                    Text("Valor de la operación")
                 } footer: {
                     Text(op.modalidadCobro.explicacion)
                 }
@@ -122,7 +107,7 @@ struct OperacionDetalleView: View {
                 ejecutar { try await store.cancelarOperacion(op.id, motivo: "Cancelada desde la app") }
             }
         } message: {
-            Text("Se libera la cantidad reservada y no se cobran comisiones.")
+            Text("Se libera la cantidad reservada.")
         }
         .alertaError($error)
     }

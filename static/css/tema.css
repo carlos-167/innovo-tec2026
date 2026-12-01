@@ -213,10 +213,6 @@ html[data-color="oceano"] {
   --eco-50: 236 244 252; --eco-100: 199 222 245; --eco-600: 30 64 105; --eco-700: 24 52 86; --eco-800: 19 42 70; --eco-900: 14 31 52;
   --bosque: 30 58 92; --bosque-oscuro: 22 44 72; --menta: 147 197 253;
 }
-html[data-color="ciruela"] {
-  --eco-50: 248 240 250; --eco-100: 233 213 240; --eco-600: 88 44 102; --eco-700: 72 35 84; --eco-800: 58 28 68; --eco-900: 44 21 52;
-  --bosque: 80 40 94; --bosque-oscuro: 62 30 74; --menta: 233 180 250;
-}
 html[data-color="terracota"] {
   --eco-50: 253 242 236; --eco-100: 250 214 196; --eco-600: 154 66 38; --eco-700: 128 54 31; --eco-800: 104 44 25; --eco-900: 80 34 19;
   --bosque: 120 50 30; --bosque-oscuro: 96 40 24; --menta: 253 186 140;
@@ -263,7 +259,6 @@ html.oscuro .opcion-apariencia input:checked + span { outline-color: rgb(var(--m
 @keyframes ia-giro { to { transform: rotate(360deg); } }
 .muestra-bosque { background: rgb(38 59 51); }
 .muestra-oceano { background: rgb(30 64 105); }
-.muestra-ciruela { background: rgb(88 44 102); }
 .muestra-terracota { background: rgb(154 66 38); }
 .muestra-grafito { background: rgb(55 65 81); }
 .muestra-modo { display: block; width: 100%; height: 4.5rem; border-radius: .75rem; border: 1px solid rgb(var(--linea)); overflow: hidden; }

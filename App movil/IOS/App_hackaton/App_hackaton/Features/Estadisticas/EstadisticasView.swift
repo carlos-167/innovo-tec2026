@@ -49,6 +49,26 @@ struct EstadisticasView: View {
     }
 
     var body: some View {
+        if store.usuario?.planGratuito == true {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    IconoCuadro(sistema: "chart.bar.xaxis", tamano: 56)
+                    Text("Las estadísticas son parte de la membresía")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Color.ecoTinta)
+                    Text("Con el plan gratuito puedes donar, recibir donaciones y usar el mapa de centros. Activa la membresía para ver tus cifras de impacto y el resumen comercial.")
+                        .foregroundStyle(Color.ecoTintaSuave)
+                    AvisoPlanGratuito()
+                }
+                .padding(20)
+            }
+            .navigationTitle("Estadísticas")
+        } else {
+            contenido
+        }
+    }
+
+    private var contenido: some View {
         List {
             Picker("Alcance", selection: $alcance) {
                 ForEach(Alcance.allCases) { Text($0.rawValue).tag($0) }
@@ -94,8 +114,6 @@ struct EstadisticasView: View {
                 LabeledContent("Completadas", value: "\(resumen.operacionesCompletadas)")
                 LabeledContent("Tasa de cancelación", value: resumen.tasaCancelacion.porcentaje)
                 LabeledContent("Valor intermediado (completadas)", value: resumen.valorIntermediado.mxn)
-                LabeledContent(alcance == .mio ? "Mis comisiones" : "Comisiones vigentes",
-                               value: resumen.comisionesVigentes.mxn)
             }
         }
         .navigationTitle("Estadísticas")

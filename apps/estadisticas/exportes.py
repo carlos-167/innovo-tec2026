@@ -7,34 +7,33 @@ from django.utils import timezone
 
 from .servicios import calcular, operaciones_filtradas
 
-FUENTE = "Base de datos LÜMA (operaciones, comisiones y publicaciones)"
+FUENTE = "Base de datos LÜMA (operaciones, publicaciones y membresías)"
 COLUMNAS = ["Folio", "Fecha", "Tipo", "Categoría", "Material", "Generador", "Comprador", "Estado", "Cobro",
-            "Acordada", "Entregada", "Aceptada", "Aprovechada", "Unidad", "Precio unitario", "Valor", "Com. generador", "Com. comprador", "Municipio", "Entidad"]
+            "Acordada", "Entregada", "Aceptada", "Aprovechada", "Unidad", "Precio unitario", "Valor", "Municipio", "Entidad"]
 
 
 def _filas(f):
     filas = []
-    for op in operaciones_filtradas(f).prefetch_related("comisiones")[:5000]:
-        coms = {c.parte: c.monto for c in op.comisiones.all()}
+    for op in operaciones_filtradas(f)[:5000]:
         filas.append([
             op.folio, timezone.localtime(op.creada).strftime("%Y-%m-%d"), op.get_tipo_display(),
             op.publicacion.material.categoria.nombre, op.publicacion.material.nombre,
             op.nombre_generador(), op.nombre_comprador(), op.get_estado_display(), op.get_modalidad_cobro_display(),
             op.cantidad_acordada, op.cantidad_entregada or "", op.cantidad_aceptada or "", op.cantidad_aprovechada or "",
-            op.unidad, op.precio_unitario, op.valor_comercial, coms.get("generador", ""), coms.get("comprador", ""),
+            op.unidad, op.precio_unitario, op.valor_comercial,
             op.publicacion.municipio, op.publicacion.estado_geo,
         ])
     return filas
 
 
 def _resumen(datos):
-    c, com = datos["cantidades"], datos["comisiones"]
+    c, mem = datos["cantidades"], datos["membresias"]
     return [
         ("Kg publicados", c["publicada"]), ("Kg solicitados", c["solicitada"]), ("Kg acordados", c["acordada"]),
         ("Kg entregados", c["entregada"]), ("Kg aceptados", c["aceptada"]), ("Kg aprovechados", c["aprovechada"]),
         ("Operaciones", datos["n_operaciones"]), ("Completadas", datos["n_completadas"]), ("Canceladas", datos["n_canceladas"]),
         ("Valor intermediado (MXN)", datos["valor_intermediado"]),
-        ("Comisiones cobradas (MXN)", com["ingreso_cobrado"]), ("Comisiones pendientes (MXN)", com["pendiente"]),
+        ("Ingresos por membresías (MXN)", mem["ingreso_total"]), ("Membresías activas", mem["activas"]),
     ]
 
 

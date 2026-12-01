@@ -12,7 +12,7 @@ from apps.estadisticas.servicios import Filtros, calcular
 from apps.finanzas import services as fin
 from apps.marketplace.models import Publicacion, Solicitud
 from apps.operaciones import services as ops
-from apps.operaciones.models import Comision, Operacion
+from apps.operaciones.models import Operacion
 from apps.operaciones.services import ErrorNegocio
 
 
@@ -67,31 +67,21 @@ class ReglasDeNegocio(Base):
         self.assertEqual(self.pub.estado, Publicacion.AGOTADA)
         self.assertEqual(self.pub.disponible, 0)
 
-    def test_operacion_genera_dos_comisiones_independientes_y_congela_porcentajes(self):
+    def test_operacion_tiene_folio(self):
         op = ops.aceptar_solicitud(self.solicitar(self.c1, "1000"), self.gen)
         self.assertTrue(op.folio.startswith("EC-"))
-        self.assertEqual(op.comisiones.count(), 2)
-        from apps.catalogo.models import TarifaComision
-        TarifaComision.objects.update(pct_generador=Decimal("20"), pct_comprador=Decimal("20"))
-        op.refresh_from_db()
-        self.assertEqual(op.pct_generador, Decimal("5.00"))  # congelado al aceptar
 
-    def test_ejemplo_1850_kg_comision_sobre_cantidad_aceptada(self):
+    def test_ejemplo_1850_kg_valor_sobre_cantidad_aceptada(self):
         self.pub.cantidad = Decimal("2000")
         self.pub.save()
         op = self.operacion_completa("1900", "1850", cantidad="2000")
-        coms = {c.parte: c for c in op.comisiones.all()}
         self.assertEqual(op.valor_comercial, Decimal("9250.00"))
-        self.assertEqual(coms["generador"].monto, Decimal("462.50"))
-        self.assertEqual(coms["comprador"].monto, Decimal("462.50"))
-        self.assertEqual(coms["generador"].estado, Comision.EXIGIBLE)
-        self.assertGreaterEqual(coms["generador"].ajustes.count(), 2)  # RN-009: historial de ajustes
 
-    def test_donacion_no_genera_comision(self):
+    def test_donacion_tiene_precio_cero(self):
         self.pub.modalidad = "donacion"
         self.pub.save()
         op = ops.aceptar_solicitud(self.solicitar(self.c1, "100"), self.gen)
-        self.assertEqual(op.comisiones.count(), 0)
+        self.assertEqual(op.precio_unitario, Decimal("0"))
 
     def test_entrega_950_no_cuenta_como_1000_recuperados(self):
         self.operacion_completa("950", "950")
@@ -99,12 +89,11 @@ class ReglasDeNegocio(Base):
         self.assertEqual(d["cantidades"]["publicada"], Decimal("1000"))
         self.assertEqual(d["cantidades"]["aceptada"], Decimal("950"))
 
-    def test_cancelar_libera_reserva_y_cancela_comisiones(self):
+    def test_cancelar_libera_reserva(self):
         op = ops.aceptar_solicitud(self.solicitar(self.c1, "500"), self.gen)
         ops.cancelar(op, self.gen, "ya no")
         self.pub.refresh_from_db()
         self.assertEqual(self.pub.cantidad_reservada, 0)
-        self.assertFalse(op.comisiones.exclude(estado=Comision.CANCELADA).exists())
 
     def test_aceptada_no_puede_superar_entregada(self):
         op = ops.aceptar_solicitud(self.solicitar(self.c1, "100"), self.gen)
@@ -115,16 +104,8 @@ class ReglasDeNegocio(Base):
 
 
 class Finanzas(Base):
-    def test_pago_directo_cobro_y_conciliacion(self):
+    def test_pago_directo_y_conciliacion(self):
         op = self.operacion_completa("950", "950")
-        fin.registrar_cobro_comision(op, "generador", "transferencia", "R1", self.fin)
-        with self.assertRaises(ErrorNegocio):
-            fin.registrar_cobro_comision(op, "generador", "transferencia", "R1", self.fin)  # idempotencia
-        with self.assertRaises(ErrorNegocio):
-            fin.conciliar(op, self.fin)  # falta la comisión del comprador
-        fin.registrar_cobro_comision(op, "comprador", "transferencia", "R2", self.fin)
-        com = op.comisiones.get(parte="generador")
-        self.assertEqual(com.estado, Comision.COBRADA)
         fin.conciliar(op, self.fin)
         fin.finalizar(op, self.fin)
         op.refresh_from_db()
@@ -133,9 +114,9 @@ class Finanzas(Base):
     def test_pago_via_plataforma_separa_dinero_del_generador(self):
         op = self.operacion_completa("950", "950", modalidad=Operacion.PLATAFORMA)
         pagos = list(op.pagos.values_list("concepto", flat=True))
-        self.assertEqual(pagos, ["material"])  # el pago del material se distingue de las comisiones
+        self.assertEqual(pagos, ["material"])
         liq = fin.liquidar_generador(op, "LIQ-1", self.fin)
-        self.assertEqual(liq.monto_a_liquidar, Decimal("4750.00") - Decimal("237.50"))
+        self.assertEqual(liq.monto_a_liquidar, Decimal("4750.00"))  # sin comisiones: íntegro al generador
         self.assertEqual(liq.reembolso_pendiente, Decimal("250.00"))  # el comprador pagó 1000 kg y aceptó 950
 
 
@@ -176,7 +157,7 @@ class Acceso(Base):
                                                               "password2": "Clave-Segura-123", "roles": [Rol.objects.get(codigo="R03").pk]})
         self.assertEqual(r.status_code, 302)
         self.assertTrue(Usuario.objects.get(username="nuevo").tiene_rol("R03"))
-        for clave in ["categorias", "materiales", "tarifas", "factores", "contenido"]:
+        for clave in ["categorias", "materiales", "factores", "contenido"]:
             self.assertEqual(self.client.get(reverse("panel:crud_lista", args=[clave])).status_code, 200, clave)
             self.assertEqual(self.client.get(reverse("panel:crud_nuevo", args=[clave])).status_code, 200, clave)
         op = Operacion.objects.first()
@@ -186,7 +167,7 @@ class Acceso(Base):
             self.assertEqual(r.status_code, 200, fmt)
             self.assertIn(tipo, r["Content-Type"])
 
-    def test_admin_crea_operacion_y_la_avanza_hasta_cobrar_comisiones(self):
+    def test_admin_crea_operacion_y_la_avanza_hasta_finalizar(self):
         nueva = Publicacion.objects.create(usuario=self.gen, empresa=self.emp, material=self.pet, titulo="Lote B", cantidad=Decimal("500"), unidad="kg",
                                            modalidad="venta", precio_unitario=Decimal("10.00"), estado=Publicacion.PUBLICADA)
         self.client.force_login(self.fin)
@@ -201,8 +182,6 @@ class Acceso(Base):
         op.refresh_from_db()
         self.assertEqual(op.estado, Operacion.EN_CONFIRMACION)
         self.assertEqual(op.valor_comercial, Decimal("900.00"))
-        self.client.post(accion, {"accion": "cobrar", "parte": "generador", "metodo": "transferencia", "referencia": "R1"})
-        self.client.post(accion, {"accion": "cobrar", "parte": "comprador", "metodo": "transferencia", "referencia": "R2"})
         self.client.post(accion, {"accion": "conciliar"})
         self.client.post(accion, {"accion": "finalizar"})
         op.refresh_from_db()
@@ -268,7 +247,7 @@ class Registro(TestCase):
     def test_particular_sin_empresa_no_tiene_zona_web(self):
         crear_usuario("part", Rol.PARTICULAR)
         self.client.login(username="part", password="Clave-Segura-123")
-        self.assertContains(self.client.get(reverse("portal:entrada")), "para administradores y empresas")
+        self.assertRedirects(self.client.get(reverse("portal:entrada")), reverse("centros:mapa"))
         self.assertEqual(self.client.get(reverse("portal:mis_publicaciones")).status_code, 302)
 
     def test_login_con_correo(self):

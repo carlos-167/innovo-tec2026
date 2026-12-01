@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.portal",
     "apps.api",
     "apps.membresias",
+    "apps.centros",
 ]
 
 MIDDLEWARE = [
@@ -215,5 +216,5 @@ LOGGING = {
 # Membresía (pago SIMULADO validado por un administrador en /panel/membresias/).
 # Sin membresía activa, las cuentas que no son de administración solo ven la pantalla de pago.
 MEMBRESIA_OBLIGATORIA = os.getenv("MEMBRESIA_OBLIGATORIA", "1") == "1" and "test" not in sys.argv
-MEMBRESIA_PRECIO_MXN = os.getenv("MEMBRESIA_PRECIO_MXN", "499.00").strip()
+MEMBRESIA_PRECIO_MXN = os.getenv("MEMBRESIA_PRECIO_MXN", "120.00").strip()
 MEMBRESIA_DIAS = int(os.getenv("MEMBRESIA_DIAS", "30"))

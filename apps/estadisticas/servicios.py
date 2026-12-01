@@ -1,6 +1,6 @@
 """Sistema estadístico central (MF-10).
 
-Principio: todo se calcula con consultas sobre operaciones, pagos y comisiones; nada se captura a mano
+Principio: todo se calcula con consultas sobre operaciones, pagos y membresías; nada se captura a mano
 y nunca se confunde lo publicado con lo recuperado (sección 8.1).
 """
 from datetime import date, datetime
@@ -13,7 +13,7 @@ from apps.alimentos.models import PublicacionAlimento
 from apps.catalogo.models import Categoria
 from apps.cuentas.models import Empresa, Rol, Usuario
 from apps.marketplace.models import Publicacion, Solicitud
-from apps.operaciones.models import Comision, Operacion
+from apps.operaciones.models import Operacion
 
 CERO = Decimal("0")
 DEC = DecimalField(max_digits=18, decimal_places=2)
@@ -150,10 +150,9 @@ def calcular(f):
     valor_intermediado = ventas_comp.aggregate(t=Coalesce(Sum(_valor_expr()), Value(CERO), output_field=DEC))["t"]
     n_ventas_comp = ventas_comp.count()
 
-    com_qs = Comision.objects.filter(operacion__in=ops)
-    comisiones = {e: com_qs.filter(estado=e).aggregate(t=Coalesce(Sum("monto"), Value(CERO), output_field=DEC))["t"] for e, _ in Comision.ESTADOS}
-    comisiones["ingreso_cobrado"] = comisiones["cobrada"] + comisiones["facturada"]
-    comisiones["pendiente"] = comisiones["calculada"] + comisiones["exigible"]
+    from apps.membresias.servicios import indicadores as indicadores_membresia
+
+    membresias = indicadores_membresia()
 
     por_estado = {e: 0 for e, _ in Operacion.ESTADOS}
     for fila in ops.values("estado").annotate(n=Count("id")):
@@ -242,7 +241,7 @@ def calcular(f):
         "ticket_promedio": (valor_intermediado / n_ventas_comp) if n_ventas_comp else CERO,
         "tasa_conversion": (n_comp / solicitudes_validas * 100) if solicitudes_validas else 0,
         "tasa_cancelacion": (n_canc / n_ops * 100) if n_ops else 0,
-        "comisiones": comisiones,
+        "membresias": membresias,
         "por_estado": por_estado,
         "por_estado_lista": [(dict(Operacion.ESTADOS)[e], n) for e, n in por_estado.items() if n],
         "por_categoria": por_categoria,

@@ -13,6 +13,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.membresias.servicios import plan_completo
 from apps.marketplace.models import HistorialPublicacion, Publicacion
 from apps.operaciones.models import Operacion
 
@@ -54,7 +55,8 @@ def entrada(request):
         return redirect("panel:inicio")
     if u.empresas_activas().exists():
         return redirect("portal:mis_publicaciones")
-    return render(request, "portal/sin_acceso.html")
+    # Particulares: en la web tienen el mapa de centros; lo demás lo hacen en la app.
+    return redirect("centros:mapa")
 
 
 @solo_empresas
@@ -79,7 +81,8 @@ def publicacion_detalle(request, pk):
 
 @solo_empresas
 def publicacion_crear(request):
-    form = PublicacionForm(request.POST or None, request.FILES or None, user=request.user)
+    form = PublicacionForm(request.POST or None, request.FILES or None, user=request.user,
+                           solo_donacion=not plan_completo(request.user))
     if request.method == "POST" and form.is_valid():
         p = form.save(commit=False)
         p.usuario, p.empresa, p.estado = request.user, form.empresa, Publicacion.PENDIENTE
@@ -93,7 +96,12 @@ def publicacion_crear(request):
 @solo_empresas
 def publicacion_editar(request, pk):
     pub = get_object_or_404(Publicacion.objects.filter(_mias_q(request.user, "usuario", "empresa")).distinct(), pk=pk)
-    form = PublicacionForm(request.POST or None, request.FILES or None, instance=pub, user=request.user)
+    solo_donacion = not plan_completo(request.user)
+    if solo_donacion and pub.modalidad != Publicacion.DONACION:
+        messages.info(request, "Con el plan gratuito solo puedes editar donaciones. Activa tu membresía para vender o intercambiar.")
+        return redirect("membresias:estado")
+    form = PublicacionForm(request.POST or None, request.FILES or None, instance=pub, user=request.user,
+                           solo_donacion=solo_donacion)
     if request.method == "POST" and form.is_valid():
         p = form.save(commit=False)
         p.empresa = form.empresa
@@ -167,5 +175,5 @@ def operacion_detalle(request, pk):
     """Consulta (solo lectura) de una operación de la empresa."""
     op = get_object_or_404(_operaciones_empresa(request.user), pk=pk)
     return render(request, "portal/operacion_detalle.html", {
-        "op": op, "comisiones": op.comisiones.all(), "historial": op.historial.select_related("usuario"), "incidencias": op.incidencias.all(),
+        "op": op, "historial": op.historial.select_related("usuario"), "incidencias": op.incidencias.all(),
     })

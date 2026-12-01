@@ -64,6 +64,9 @@ struct ExplorarView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 EncabezadoEco(titulo: "Explorar")
+                if store.usuario?.planGratuito == true {
+                    AvisoPlanGratuito(texto: "Plan gratuito: aquí ves solo donaciones.")
+                }
                 buscador
                 SelectorSegmentado(opciones: Seccion.allCases, seleccion: $seccion) { $0.rawValue }
                 if seccion != .alimentos { filtros }

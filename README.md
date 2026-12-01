@@ -1,7 +1,7 @@
 # LÜMA (Django + Supabase PostgreSQL)
 
 Plataforma web de intermediación y aprovechamiento de recursos: marketplace de residuos y productos reutilizables,
-comisión bilateral, rescate de alimentos, finanzas y estadísticas de impacto.
+membresía mensual (sin comisiones), rescate de alimentos, finanzas y estadísticas de impacto.
 
 ## Puesta en marcha (Windows / PowerShell)
 
@@ -39,8 +39,8 @@ no están en la web: corresponden a las apps móviles nativas (iOS y Android), q
 | Admin técnico de Django | `/admin/` | superusuarios |
 
 Panel: estadísticas (filtros + PDF/Excel/CSV), moderación de publicaciones/empresas, usuarios y roles (altas, suspensión,
-permisos), catálogo (categorías, materiales, tarifas de comisión, factores CO₂), operaciones y finanzas (nueva operación,
-avance, cobro de las dos comisiones, pago vía plataforma, liquidación, conciliación),
+permisos), catálogo (categorías, materiales, factores CO₂), operaciones y finanzas (nueva operación,
+avance, pago vía plataforma, liquidación, conciliación),
 disputas y casos especiales, contenido «Aprende» y bitácora.
 
 Roles: R01 todo · R02 moderación, empresas, disputas, catálogo y operaciones (sin dinero) · R03 operaciones, cobros
@@ -68,7 +68,7 @@ $env:USE_SQLITE = "1"; .\.venv\Scripts\python.exe manage.py test apps.portal app
 ## Pendiente de definir (no inventado en el código)
 
 - Pasarela de pagos (modalidad B): hoy se registran los movimientos a mano; falta integrar un proveedor con soporte de marketplace.
-- Las siete decisiones de negocio abiertas (sección 9 del documento): el código sigue la propuesta vigente (comisión sobre cantidad aceptada, porcentajes por parte configurables).
+- Las siete decisiones de negocio abiertas (sección 9 del documento): el código sigue la propuesta vigente (valor sobre cantidad aceptada; LÜMA no cobra comisión, su ingreso es la membresía).
 - Archivos: se guardan en `media/` local; para producción conviene Supabase Storage u otro almacenamiento de objetos.
 - Notificaciones push (FCM) para las apps móviles.
 
@@ -94,8 +94,9 @@ Sin `GROQ_API_KEY` la web funciona igual y las funciones de IA aparecen desactiv
 
 ## Membresía (pago simulado)
 
-- Cada cuenta (excepto administración) necesita una membresía mensual activa ($499 MXN por defecto, `MEMBRESIA_PRECIO_MXN`).
-- Sin ella, la web solo muestra `/membresia/` y la app solo la pantalla de pago.
+- Membresía mensual de $120 MXN por defecto (`MEMBRESIA_PRECIO_MXN`). LÜMA **no cobra comisiones** por operación.
+- **Plan gratuito** (sin membresía): donar y recibir donaciones (materiales y alimentos) y el **mapa de centros de acopio** (`/centros/`, Hidalgo y CDMX primero). Venta, intercambio, estadísticas e historial con IA requieren membresía.
+- Los centros de acopio los dan de alta R01/R02 en **Panel → Centros de acopio** (ubicación con clic en el mapa o búsqueda de dirección).
 - El pago es **simulado**: queda pendiente y un administrador (R01/R02/R03) lo aprueba o rechaza en **Panel → Membresías**; ahí también puede activar una cuenta sin pago.
 - Al aprobar se activan 30 días (`MEMBRESIA_DIAS`); renovar antes de vencer suma al periodo vigente.
-- `MEMBRESIA_OBLIGATORIA=0` desactiva el requisito.
+- `MEMBRESIA_OBLIGATORIA=0` desactiva el requisito (todo queda como plan completo).

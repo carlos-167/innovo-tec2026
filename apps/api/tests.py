@@ -114,7 +114,7 @@ class FlujoCompletoTests(Base):
         r = self.client.post(f"/api/v1/operaciones/{op_id}/confirmar-recepcion/", {"cantidad_aceptada": "370"}, format="json")
         self.assertEqual(r.status_code, 403)
 
-        # 5. El comprador acepta 370 kg: la comisión se calcula sobre lo aceptado.
+        # 5. El comprador acepta 370 kg: el valor se calcula sobre lo aceptado.
         self.entrar(self.com)
         r = self.client.post(f"/api/v1/operaciones/{op_id}/confirmar-recepcion/",
                              {"cantidad_aceptada": "370", "cantidad_aprovechada": "370"}, format="json")
@@ -122,8 +122,7 @@ class FlujoCompletoTests(Base):
         self.assertEqual(r.data["estado"], "en_confirmacion")
         self.assertEqual(r.data["valor_comercial"], "3145.00")
         self.assertEqual(r.data["mi_rol"], "comprador")
-        self.assertEqual(r.data["mi_comision"]["monto"], "157.25")  # 5 % de 3,145
-        self.assertNotIn("comisiones", r.data)  # solo ve la suya
+        self.assertNotIn("mi_comision", r.data)  # LÜMA ya no cobra comisiones
 
         # 6. Las estadísticas separan las seis cantidades.
         est = self.client.get("/api/v1/estadisticas/").data["cantidades_kg"]

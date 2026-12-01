@@ -13,6 +13,7 @@ struct PerfilView: View {
     var irA: (MainTabView.Pestana) -> Void = { _ in }
     @State private var confirmandoSalida = false
     @State private var aviso: String?
+    @State private var mostrandoMembresia = false
 
     var body: some View {
         ScrollView {
@@ -27,7 +28,7 @@ struct PerfilView: View {
                     Text("Mi actividad").estiloSeccion().padding(.top, 6)
                     VStack(spacing: 0) {
                         NavigationLink(value: Ruta.estadisticas) {
-                            FilaMenu(icono: "chart.bar", titulo: "Estadísticas personales", detalle: "Impacto, recursos y comisiones")
+                            FilaMenu(icono: "chart.bar", titulo: "Estadísticas personales", detalle: "Impacto, recursos y operaciones")
                         }
                         Divider().overlay(Color.ecoBorde)
                         Button { irAPublicar() } label: {
@@ -46,10 +47,21 @@ struct PerfilView: View {
                     Text("Configuración").estiloSeccion().padding(.top, 6)
                     VStack(spacing: 0) {
                         if let m = usuario.membresia, m.requerida {
-                            FilaMenu(icono: "checkmark.seal", titulo: "Membresía mensual",
-                                     detalle: m.vigenteHasta.map { "Activa hasta el \($0.formatted(date: .abbreviated, time: .omitted)) · \(m.diasRestantes) días" } ?? "Activa")
+                            Button { mostrandoMembresia = true } label: {
+                                if m.activa {
+                                    FilaMenu(icono: "checkmark.seal", titulo: "Membresía mensual",
+                                             detalle: m.vigenteHasta.map { "Activa hasta el \($0.formatted(date: .abbreviated, time: .omitted)) · \(m.diasRestantes) días" } ?? "Activa")
+                                } else {
+                                    FilaMenu(icono: "gift", titulo: "Plan gratuito",
+                                             detalle: m.pendiente != nil ? "Pago en revisión" : "Activa la membresía", color: .ecoNaranja)
+                                }
+                            }
                             Divider().overlay(Color.ecoBorde)
                         }
+                        NavigationLink(value: Ruta.centros) {
+                            FilaMenu(icono: "map", titulo: "Centros de acopio", detalle: "Mapa de Hidalgo y CDMX")
+                        }
+                        Divider().overlay(Color.ecoBorde)
                         NavigationLink(value: Ruta.notificaciones) {
                             FilaMenu(icono: "bell", titulo: "Notificaciones",
                                      detalle: store.notificacionesSinLeer > 0 ? "\(store.notificacionesSinLeer) sin leer" : "Alertas y recordatorios")
@@ -81,6 +93,7 @@ struct PerfilView: View {
         }
         .background(Color.ecoFondo)
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $mostrandoMembresia) { MembresiaView() }
         .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmandoSalida, titleVisibility: .visible) {
             Button("Cerrar sesión", role: .destructive) { store.cerrarSesion() }
         }

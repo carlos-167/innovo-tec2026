@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.alimentos.models import PublicacionAlimento
-from apps.catalogo.models import Categoria, Material, TarifaComision
+from apps.catalogo.models import Categoria, Material
 from apps.contenido.models import Articulo
 from apps.cuentas.forms import EstiloMixin
 from apps.cuentas.models import BitacoraAdmin, Empresa, Rol, Usuario
@@ -24,10 +24,11 @@ from apps.finanzas import services as fin
 from apps.finanzas.models import Pago
 from apps.marketplace.models import HistorialPublicacion, Publicacion
 from apps.operaciones import services as ops
-from apps.operaciones.models import Comision, Incidencia, Operacion
+from apps.operaciones.models import Incidencia, Operacion
 from apps.operaciones.services import ErrorNegocio
 from apps.portal.forms import ConfirmarForm, DisputaForm, EntregaForm, ProgramarForm
 from apps.marketplace.models import Solicitud
+from apps.membresias import servicios as membresias
 from django.core.exceptions import PermissionDenied
 
 R = Rol
@@ -246,13 +247,11 @@ def usuario_editar(request, pk):
     return render(request, "panel/usuario_form.html", {"form": form, "u": u})
 
 
-# ------------------------------------------------------------ CRUD genérico (catálogo, tarifas, contenido)
+# ------------------------------------------------------------ CRUD genérico (catálogo, factores, contenido)
 CRUDS = {
     "categorias": dict(model=Categoria, roles=MODERA, titulo="Categorías", columnas=["nombre", "tipo", "activa"], campos=["nombre", "tipo", "descripcion", "activa"]),
     "materiales": dict(model=Material, roles=MODERA, titulo="Materiales", columnas=["nombre", "categoria", "unidad", "activo"],
                        campos=["categoria", "nombre", "descripcion", "unidad", "condiciones_almacenamiento", "requisitos_manejo", "restricciones", "activo"]),
-    "tarifas": dict(model=TarifaComision, roles=FINANZAS, titulo="Tarifas de comisión", columnas=["nombre", "categoria", "tipo_usuario", "pct_generador", "pct_comprador", "activa"],
-                    campos=["nombre", "categoria", "tipo_usuario", "pct_generador", "pct_comprador", "activa"]),
     "factores": dict(model=FactorAmbiental, roles=MODERA, titulo="Factores ambientales (CO₂)", columnas=["categoria", "kg_co2e_por_kg", "version", "vigente"],
                      campos=["categoria", "kg_co2e_por_kg", "version", "fuente", "vigente"]),
     "contenido": dict(model=Articulo, roles=CONTENIDO, titulo="Contenido «Aprende»", columnas=["titulo", "tipo", "publicado", "fecha_publicacion"],
@@ -325,27 +324,23 @@ def crud_borrar(request, clave, pk):
 # ------------------------------------------------------------ finanzas
 @requiere_roles(*OPERACIONES)
 def finanzas(request):
-    qs = Operacion.objects.select_related("publicacion__material__categoria", "generador", "comprador", "generador_empresa", "comprador_empresa").prefetch_related("comisiones")
+    qs = Operacion.objects.select_related("publicacion__material__categoria", "generador", "comprador", "generador_empresa", "comprador_empresa")
     estado, cobro, q = request.GET.get("estado", ""), request.GET.get("cobro", ""), request.GET.get("q", "").strip()
-    pend = request.GET.get("pendiente_cobro")
     if estado:
         qs = qs.filter(estado=estado)
     if cobro:
         qs = qs.filter(modalidad_cobro=cobro)
     if q:
         qs = qs.filter(Q(folio__icontains=q) | Q(publicacion__titulo__icontains=q))
-    if pend:
-        qs = qs.filter(comisiones__estado__in=[Comision.CALCULADA, Comision.EXIGIBLE]).distinct()
-    d = calcular(Filtros({}))
     return render(request, "panel/finanzas.html", {"pagina": _pag(request, qs), "estados": Operacion.ESTADOS, "modalidades": Operacion.MODALIDADES_COBRO,
-                                                    "estado": estado, "cobro": cobro, "q": q, "pend": pend, "comisiones": d["comisiones"]})
+                                                    "estado": estado, "cobro": cobro, "q": q, "membresias": membresias.indicadores()})
 
 
 @requiere_roles(*OPERACIONES)
 def finanzas_operacion(request, pk):
     op = get_object_or_404(Operacion.objects.select_related("publicacion__material__categoria", "generador", "comprador", "generador_empresa", "comprador_empresa"), pk=pk)
     return render(request, "panel/finanzas_operacion.html", {
-        "op": op, "comisiones": op.comisiones.prefetch_related("ajustes"), "pagos": op.pagos.all(),
+        "op": op, "pagos": op.pagos.all(),
         "liquidacion": getattr(op, "liquidacion", None), "historial": op.historial.select_related("usuario"),
         "metodos": Pago.METODOS, "clave": timezone.now().timestamp(), "puede_finanzas": request.user.tiene_rol(*FINANZAS),
         "form_programar": ProgramarForm(), "form_entrega": EntregaForm(initial={"cantidad_entregada": op.cantidad_acordada}),
@@ -371,8 +366,6 @@ def finanzas_accion(request, pk):
             raise ErrorNegocio(e.messages[0])
         if a == "pago_material":
             fin.registrar_pago_material(op, metodo, ref, u, request.POST.get("clave", ""))
-        elif a == "cobrar":
-            fin.registrar_cobro_comision(op, request.POST.get("parte"), metodo, ref, u)
         elif a == "liquidar":
             fin.liquidar_generador(op, ref, u)
         elif a == "conciliar":
@@ -499,7 +492,7 @@ def operacion_nueva(request):
                                            cantidad=d["cantidad"], precio_propuesto=d["precio"], mensaje="Registrada por administración")
             op = ops.aceptar_solicitud(sol, request.user, d["modalidad_cobro"])
             BitacoraAdmin.registrar(request.user, "Operación registrada", op)
-            messages.success(request, f"Operación {op.folio} creada con sus dos comisiones.")
+            messages.success(request, f"Operación {op.folio} creada.")
             return redirect("panel:finanzas_operacion", pk=op.pk)
         except ErrorNegocio as e:
             sol.delete()

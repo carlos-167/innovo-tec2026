@@ -3,7 +3,7 @@
 //  EcoCircular
 //
 //  El comprador registra lo que llegó (entregado) y lo que acepta.
-//  Aquí se calculan las dos comisiones sobre la cantidad ACEPTADA.
+//  El valor comercial se calcula sobre la cantidad ACEPTADA.
 //  Requiere conexión: no se confirma nada sin respuesta del servidor.
 //
 
@@ -35,7 +35,6 @@ struct ConfirmarEntregaSheet: View {
         var copia = operacion
         copia.cantidadEntregada = entregada
         copia.cantidadAceptada = aceptada
-        copia.comisiones = Comisiones.calcular(para: copia)
         return copia
     }
 
@@ -75,10 +74,6 @@ struct ConfirmarEntregaSheet: View {
                 if operacion.modalidad == .venta, errores.isEmpty {
                     Section("Resultado") {
                         LabeledContent("Valor comercial", value: vistaPrevia.valorComercial?.mxn ?? "—")
-                        ForEach(vistaPrevia.comisiones, id: \.parte) { comision in
-                            LabeledContent("Comisión \(comision.parte.etiqueta.lowercased()) (\(comision.porcentaje.porcentaje))",
-                                           value: comision.monto.mxn)
-                        }
                     }
                 }
 

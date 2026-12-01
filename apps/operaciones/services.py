@@ -4,10 +4,9 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from apps.catalogo.models import TarifaComision
 from apps.marketplace.models import HistorialPublicacion, Publicacion, Solicitud
 
-from .models import Comision, HistorialOperacion, Incidencia, Operacion
+from .models import HistorialOperacion, Incidencia, Operacion
 
 
 class ErrorNegocio(Exception):
@@ -27,8 +26,8 @@ def cambiar_estado(op, nuevo, usuario, nota=""):
 
 @transaction.atomic
 def aceptar_solicitud(solicitud, usuario, modalidad_cobro=Operacion.DIRECTO):
-    """El generador acepta: se crea la operación con folio, se reservan cantidades,
-    se congelan los porcentajes y se calculan las dos comisiones (pasos 4-5 de MF-05)."""
+    """El generador acepta: se crea la operación con folio y se reservan cantidades (pasos 4-5 de MF-05).
+    LÜMA no cobra comisiones: el ingreso de la plataforma es la membresía."""
     pub = Publicacion.objects.select_for_update().select_related("material__categoria", "empresa", "usuario").get(pk=solicitud.publicacion_id)
     solicitud = Solicitud.objects.select_for_update().get(pk=solicitud.pk)
     if solicitud.estado != Solicitud.PENDIENTE:
@@ -38,14 +37,7 @@ def aceptar_solicitud(solicitud, usuario, modalidad_cobro=Operacion.DIRECTO):
     if solicitud.cantidad > pub.disponible:
         raise ErrorNegocio(f"Solo hay {pub.disponible} {pub.unidad} disponibles; no se puede comprometer más de lo disponible.")
 
-    if pub.modalidad == Publicacion.VENTA:
-        tipo_gen = "empresa" if pub.empresa_id else "particular"
-        tipo_com = "empresa" if solicitud.empresa_id else "particular"
-        pct_g, pct_c = TarifaComision.resolver(pub.material.categoria, tipo_gen, tipo_com)
-        precio = solicitud.precio_propuesto
-    else:
-        pct_g = pct_c = Decimal("0")
-        precio = Decimal("0") if pub.modalidad == Publicacion.DONACION else solicitud.precio_propuesto
+    precio = Decimal("0") if pub.modalidad == Publicacion.DONACION else solicitud.precio_propuesto
 
     estado_inicial = Operacion.PENDIENTE_PAGO if (modalidad_cobro == Operacion.PLATAFORMA and pub.modalidad == Publicacion.VENTA) else Operacion.ACEPTADA
     op = Operacion.objects.create(
@@ -53,11 +45,9 @@ def aceptar_solicitud(solicitud, usuario, modalidad_cobro=Operacion.DIRECTO):
         generador=pub.usuario, generador_empresa=pub.empresa,
         comprador=solicitud.solicitante, comprador_empresa=solicitud.empresa,
         cantidad_acordada=solicitud.cantidad, precio_unitario=precio,
-        pct_generador=pct_g, pct_comprador=pct_c,
         modalidad_cobro=modalidad_cobro, estado=estado_inicial,
     )
     _log(op, "", estado_inicial, usuario, "Oferta aceptada: compromiso comercial (no es entrega real)")
-    op.recalcular_comisiones(usuario, "Cálculo al aceptar (porcentajes congelados)")
 
     pub.cantidad_reservada += solicitud.cantidad
     pub.actualizar_estado_por_reserva()
@@ -99,7 +89,7 @@ def registrar_entrega(op, cantidad_entregada, usuario):
 
 @transaction.atomic
 def confirmar_recepcion(op, cantidad_aceptada, cantidad_aprovechada, usuario):
-    """El comprador valida lo recibido. La comisión se recalcula sobre lo aceptado (RN-005)."""
+    """El comprador valida lo recibido; el valor comercial se toma sobre lo aceptado (RN-005)."""
     _exigir_estado(op, Operacion.ENTREGADA)
     if cantidad_aceptada < 0 or cantidad_aceptada > (op.cantidad_entregada or 0):
         raise ErrorNegocio("La cantidad aceptada no puede superar la cantidad entregada.")
@@ -108,9 +98,6 @@ def confirmar_recepcion(op, cantidad_aceptada, cantidad_aprovechada, usuario):
     op.cantidad_aceptada = cantidad_aceptada
     op.cantidad_aprovechada = cantidad_aprovechada
     op.save(update_fields=["cantidad_aceptada", "cantidad_aprovechada"])
-    if op.genera_comision:
-        op.recalcular_comisiones(usuario, "Ajuste por cantidad aceptada")
-        op.comisiones.filter(estado=Comision.CALCULADA).update(estado=Comision.EXIGIBLE)
     cambiar_estado(op, Operacion.EN_CONFIRMACION, usuario, f"Aceptado: {cantidad_aceptada} {op.unidad}")
 
 
@@ -121,8 +108,6 @@ def cancelar(op, usuario, motivo=""):
     pub.cantidad_reservada = max(Decimal("0"), pub.cantidad_reservada - op.cantidad_acordada)
     pub.actualizar_estado_por_reserva()
     pub.save()
-    # RN-008: una operación cancelada no genera comisiones definitivas
-    op.comisiones.exclude(estado__in=[Comision.COBRADA, Comision.FACTURADA]).update(estado=Comision.CANCELADA)
     cambiar_estado(op, Operacion.CANCELADA, usuario, motivo or "Cancelada")
 
 

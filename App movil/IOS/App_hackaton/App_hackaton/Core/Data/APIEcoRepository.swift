@@ -52,6 +52,13 @@ final class APIEcoRepository: EcoRepository {
         olvidarSesion()
     }
 
+    // MARK: Centros de acopio
+
+    func centrosAcopio() async throws -> MapaCentros {
+        let dto: CentrosDTO = try await cliente.get("centros/")
+        return MapeoAPI.mapaCentros(dto)
+    }
+
     // MARK: Membresía
 
     func membresia() async throws -> Membresia {
@@ -59,11 +66,13 @@ final class APIEcoRepository: EcoRepository {
         return MapeoAPI.membresia(dto)
     }
 
-    func pagarMembresia(metodo: Membresia.Metodo, titular: String, numero: String) async throws -> Membresia {
+    func pagarMembresia(metodo: Membresia.Metodo, titular: String, numero: String, venceMes: Int, venceAnio: Int) async throws -> Membresia {
         var cuerpo: [String: Any] = ["metodo": metodo.rawValue]
         if metodo == .tarjeta {
             cuerpo["titular"] = titular.trimmingCharacters(in: .whitespaces)
             cuerpo["numero"] = numero.filter(\.isNumber)
+            cuerpo["vence_mes"] = venceMes
+            cuerpo["vence_anio"] = venceAnio
         }
         let dto: MembresiaDTO = try await cliente.post("membresia/pagar/", cuerpo: cuerpo)
         let estado = MapeoAPI.membresia(dto)

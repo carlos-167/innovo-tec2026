@@ -91,8 +91,6 @@ REGLAS_NUMERO = {
     "cantidad_aprovechada": (Decimal("0"), Decimal("100000000")),
     "precio_unitario": (Decimal("0"), Decimal("10000000")),
     "precio": (Decimal("0"), Decimal("10000000")),
-    "pct_generador": (Decimal("0"), Decimal("100")),
-    "pct_comprador": (Decimal("0"), Decimal("100")),
     "kg_co2e_por_kg": (Decimal("0.0001"), Decimal("1000")),
 }
 

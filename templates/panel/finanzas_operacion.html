@@ -4,38 +4,26 @@
 <a href="{% url 'panel:finanzas' %}" class="text-sm text-slate-500 hover:underline">← Finanzas</a>
 <div class="mb-4 mt-2 flex flex-wrap items-center gap-3"><h1 class="titulo-pagina mb-4">{{ op.folio }}</h1>{% badge op.estado op.get_estado_display %}<span class="text-sm text-slate-500">{{ op.get_modalidad_cobro_display }}</span></div>
 
-<div class="grid gap-4 lg:grid-cols-2">
+<div class="grid gap-4">
   <div class="tarjeta p-5 text-sm"><h2 class="mb-3 text-base font-extrabold">Resumen</h2>
     <p>{{ op.publicacion.titulo }} · {{ op.get_tipo_display }}</p>
     <p class="text-slate-500">{{ op.nombre_generador }} → {{ op.nombre_comprador }}</p>
     <dl class="mt-3 grid grid-cols-2 gap-1">
       <dt class="text-slate-500">Acordada / entregada / aceptada</dt><dd>{{ op.cantidad_acordada|num }} / {{ op.cantidad_entregada|num }} / {{ op.cantidad_aceptada|num }} {{ op.unidad }}</dd>
       <dt class="text-slate-500">Precio unitario</dt><dd>{{ op.precio_unitario|dinero }}</dd>
-      <dt class="text-slate-500">Valor comercial (V = Q × P)</dt><dd class="font-semibold">{{ op.valor_comercial|dinero }}</dd>
-      <dt class="text-slate-500">Ingreso LÜMA (Cg + Cc)</dt><dd class="font-semibold text-eco-700">{{ op.ingreso_intermediacion|dinero }}</dd>
-      <dt class="text-slate-500">Porcentajes congelados</dt><dd>G {{ op.pct_generador|num }}% · C {{ op.pct_comprador|num }}%</dd></dl></div>
-  <div class="tarjeta p-5 text-sm"><h2 class="mb-3 text-base font-extrabold">Comisiones (independientes por parte)</h2>
-    {% for c in comisiones %}
-    <div class="mb-3 rounded-lg border p-3"><div class="flex flex-wrap items-center justify-between gap-2"><b>{{ c.get_parte_display }} · {{ c.monto|dinero }}</b> {% badge c.estado c.get_estado_display %}</div>
-      <p class="kpi-etiqueta">{{ c.porcentaje|num }}% sobre {{ c.base|dinero }}</p>
-      {% if c.ajustes.all|length > 1 %}<details class="mt-1 text-xs"><summary class="cursor-pointer text-slate-500">Historial de cálculo ({{ c.ajustes.all|length }})</summary>{% for a in c.ajustes.all %}<p>{{ a.fecha|date:"d/m H:i" }} · {{ a.monto_anterior|dinero }} → {{ a.monto_nuevo|dinero }} · {{ a.motivo }}</p>{% endfor %}</details>{% endif %}
-      <div class="mt-2 flex flex-wrap items-center gap-2">
-        {% if puede_finanzas and c.estado == 'exigible' %}
-        <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="flex flex-wrap items-center gap-2">{% csrf_token %}<input type="hidden" name="accion" value="cobrar"><input type="hidden" name="parte" value="{{ c.parte }}">
-          <select name="metodo" class="rounded border px-2 py-1">{% for v, l in metodos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><input name="referencia" maxlength="120" data-solo="referencia" placeholder="Referencia" class="rounded border px-2 py-1"><button class="rounded-lg bg-eco-600 px-3 py-1 text-white">Registrar cobro</button></form>
-        {% endif %}
-      </div></div>
-    {% empty %}<p class="text-slate-500">{% if op.genera_comision %}Sin comisiones vigentes.{% else %}Donaciones e intercambios no generan comisión automática (RN-006, RN-007).{% endif %}</p>{% endfor %}</div>
+      <dt class="text-slate-500">Valor comercial (V = Q × P)</dt><dd class="font-semibold">{{ op.valor_comercial|dinero }}</dd></dl>
+    <p class="mt-3 text-xs text-slate-500">LÜMA no cobra comisión por operación: el ingreso de la plataforma es la membresía.</p></div>
+
 </div>
 
 {% if puede_finanzas and op.modalidad_cobro == 'plataforma' %}
 <div class="mt-4 tarjeta p-5 text-sm"><h2 class="mb-3 text-base font-extrabold">Modalidad B · dinero recibido por cuenta de terceros</h2>
-  <p class="mb-3 text-xs text-amber-700">El total recibido no es ingreso de LÜMA: se separa lo del generador, las comisiones y lo pendiente de liquidar. Esta pantalla registra los movimientos; el procesamiento real requiere un proveedor de pagos con soporte para marketplace.</p>
+  <p class="mb-3 text-xs text-amber-700">El total recibido no es ingreso de LÜMA: se entrega íntegro al generador y se registra lo pendiente de reembolsar. Esta pantalla registra los movimientos; el procesamiento real requiere un proveedor de pagos con soporte para marketplace.</p>
   {% if not liquidacion %}
   <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="flex flex-wrap items-center gap-2">{% csrf_token %}<input type="hidden" name="accion" value="pago_material"><input type="hidden" name="clave" value="{{ clave }}">
     <span>Pago del comprador por el material ({{ op.valor_comercial|dinero }}):</span><select name="metodo" class="rounded border px-2 py-1">{% for v, l in metodos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><input name="referencia" maxlength="120" data-solo="referencia" placeholder="Referencia del proveedor" class="rounded border px-2 py-1"><button class="rounded-lg bg-eco-600 px-3 py-1 text-white">Registrar pago recibido</button></form>
   {% else %}
-  <dl class="grid max-w-md grid-cols-2 gap-1"><dt class="text-slate-500">Recibido del comprador</dt><dd>{{ liquidacion.monto_recibido|dinero }}</dd><dt class="text-slate-500">Comisión del generador</dt><dd>{{ liquidacion.comision_generador|dinero }}</dd><dt class="text-slate-500">A liquidar al generador</dt><dd class="font-semibold">{{ liquidacion.monto_a_liquidar|dinero }}</dd><dt class="text-slate-500">Reembolso pendiente al comprador</dt><dd>{{ liquidacion.reembolso_pendiente|dinero }}</dd><dt class="text-slate-500">Estado</dt><dd>{% badge liquidacion.estado %}</dd></dl>
+  <dl class="grid max-w-md grid-cols-2 gap-1"><dt class="text-slate-500">Recibido del comprador</dt><dd>{{ liquidacion.monto_recibido|dinero }}</dd><dt class="text-slate-500">A liquidar al generador</dt><dd class="font-semibold">{{ liquidacion.monto_a_liquidar|dinero }}</dd><dt class="text-slate-500">Reembolso pendiente al comprador</dt><dd>{{ liquidacion.reembolso_pendiente|dinero }}</dd><dt class="text-slate-500">Estado</dt><dd>{% badge liquidacion.estado %}</dd></dl>
   {% if liquidacion.estado == 'pendiente' %}<form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="mt-3 flex gap-2">{% csrf_token %}<input type="hidden" name="accion" value="liquidar"><input name="referencia" maxlength="120" data-solo="referencia" placeholder="Referencia de la liquidación" class="rounded border px-2 py-1"><button class="rounded-lg bg-eco-600 px-3 py-1 text-white">Liquidar al generador</button></form>{% endif %}
   {% endif %}
 </div>
@@ -46,7 +34,7 @@
     {% for p in pagos %}<p class="border-b py-1">{{ p.fecha|date:"d/m/Y H:i" }} · {{ p.get_concepto_display }} · <b>{{ p.monto|dinero }}</b> · {{ p.get_metodo_display }} {{ p.referencia }}</p>{% empty %}<p class="text-slate-500">Sin pagos.</p>{% endfor %}</div>
   <div class="tarjeta p-5 text-sm"><h2 class="mb-3 text-base font-extrabold">Cierre</h2>
     {% if puede_finanzas and op.estado == 'en_confirmacion' %}
-    <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="space-y-2">{% csrf_token %}<input type="hidden" name="accion" value="conciliar"><input name="notas" maxlength="250" data-solo="libre" placeholder="Notas de conciliación" class="w-full rounded border px-2 py-1.5"><button class="rounded-lg bg-eco-600 px-4 py-1.5 text-white">Conciliar operación</button><p class="kpi-etiqueta">Requiere comisiones cobradas{% if op.modalidad_cobro == 'plataforma' %} y liquidación al generador{% endif %}.</p></form>
+    <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="space-y-2">{% csrf_token %}<input type="hidden" name="accion" value="conciliar"><input name="notas" maxlength="250" data-solo="libre" placeholder="Notas de conciliación" class="w-full rounded border px-2 py-1.5"><button class="rounded-lg bg-eco-600 px-4 py-1.5 text-white">Conciliar operación</button>{% if op.modalidad_cobro == 'plataforma' %}<p class="kpi-etiqueta">Requiere la liquidación al generador.</p>{% endif %}</form>
     {% elif puede_finanzas and op.estado == 'conciliada' %}
     <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="finalizar"><button class="rounded-lg bg-eco-600 px-4 py-1.5 text-white">Finalizar operación</button></form>
     {% else %}<p class="text-slate-500">La conciliación se habilita cuando el comprador confirma la recepción.</p>{% endif %}
@@ -56,7 +44,7 @@
 
 <div class="mt-4 tarjeta p-5 text-sm">
   <h2 class="mb-1 font-semibold">Avance de la operación (registro por administración)</h2>
-  <p class="mb-3 text-xs text-slate-500">Acordado ≠ entregado ≠ aceptado: la comisión se calcula sobre lo que el comprador acepta.</p>
+  <p class="mb-3 text-xs text-slate-500">Acordado ≠ entregado ≠ aceptado: el valor final se calcula sobre lo que el comprador acepta.</p>
   <div class="grid gap-4 md:grid-cols-2">
     {% if op.estado == 'aceptada' %}
     <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="space-y-2">{% csrf_token %}<input type="hidden" name="accion" value="programar">

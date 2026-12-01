@@ -22,7 +22,6 @@ nonisolated struct ResumenComercial: Hashable, Sendable {
     var operacionesCompletadas = 0
     var operacionesCanceladas = 0
     var valorIntermediado: Decimal = 0
-    var comisionesVigentes: Decimal = 0
 
     var ticketPromedio: Decimal {
         operacionesCompletadas > 0 ? (valorIntermediado / Decimal(operacionesCompletadas)).redondeado() : 0
@@ -61,27 +60,19 @@ nonisolated enum Estadisticas {
         ]
     }
 
-    /// Resumen comercial. Si se pasa `usuarioId`, las comisiones son solo las propias.
-    static func resumen(operaciones: [Operacion], usuarioId: Int? = nil) -> ResumenComercial {
+    /// Resumen comercial de las operaciones dadas.
+    static func resumen(operaciones: [Operacion], usuarioId _: Int? = nil) -> ResumenComercial {
         var r = ResumenComercial()
         r.operacionesTotal = operaciones.count
         r.operacionesActivas = operaciones.filter { $0.estado.esActiva }.count
         r.operacionesCompletadas = operaciones.filter { $0.estado.esCompletada }.count
         r.operacionesCanceladas = operaciones.filter { $0.estado == .cancelada }.count
 
-        // El valor intermediado se toma de UNA de las dos comisiones para no duplicarlo.
+        // Ventas completadas: valor sobre la cantidad aceptada.
         r.valorIntermediado = operaciones
             .filter { $0.estado.esCompletada }
-            .compactMap { $0.comisiones.first { $0.parte == .generador && $0.estado != .cancelada }?.base }
+            .compactMap(\.valorComercial)
             .reduce(0, +)
-
-        r.comisionesVigentes = operaciones
-            .flatMap { op -> [Comision] in
-                let vigentes = op.comisiones.filter { $0.estado != .cancelada }
-                guard let usuarioId else { return vigentes }
-                return vigentes.filter { $0.parte == op.parte(de: usuarioId) }
-            }
-            .reduce(0) { $0 + $1.monto }
         return r
     }
 

@@ -4,7 +4,9 @@
 <p class="lateral-grupo">Mi empresa</p>
 {% with ruta=request.resolver_match.url_name %}
     <a class="enlace-menu {% if ruta == 'mis_publicaciones' or ruta == 'publicacion_crear' or ruta == 'publicacion_editar' or ruta == 'publicacion_detalle' %}activo{% endif %}" href="{% url 'portal:mis_publicaciones' %}">Mis publicaciones</a>
-    <a class="enlace-menu {% if ruta == 'historial' or ruta == 'operacion_detalle' %}activo{% endif %}" href="{% url 'portal:historial' %}">Historial completo</a>
+    <a class="enlace-menu {% if ruta == 'historial' or ruta == 'operacion_detalle' %}activo{% endif %}" href="{% url 'portal:historial' %}">Historial completo{% if plan_gratuito %} <span class="ml-1 rounded bg-white/15 px-1.5 text-[10px] font-bold uppercase">Membresía</span>{% endif %}</a>
+    <a class="enlace-menu {% if ruta == 'mapa' %}activo{% endif %}" href="{% url 'centros:mapa' %}">Centros de acopio</a>
+    <a class="enlace-menu {% if ruta == 'estado' %}activo{% endif %}" href="{% url 'membresias:estado' %}">Membresía{% if plan_gratuito %} · gratuito{% endif %}</a>
     <a class="enlace-menu {% if ruta == 'perfil' or ruta == 'empresa' %}activo{% endif %}" href="{% url 'cuentas:perfil' %}">Configuración</a>
 {% endwith %}
 {% endblock %}

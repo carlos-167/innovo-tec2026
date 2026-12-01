@@ -2,25 +2,26 @@
 //  MembresiaView.swift
 //  LÜMA (EcoCircular)
 //
-//  Pantalla única para cuentas sin membresía activa: plan mensual, estado del
-//  pago y formulario de pago SIMULADO (no se cobra nada; un administrador lo
-//  valida en el panel web).
+//  Membresía mensual: estado, plan y formulario de pago SIMULADO (no se cobra
+//  nada; un administrador lo valida en el panel web). Sin membresía la cuenta
+//  usa el plan gratuito: donaciones y mapa de centros.
 //
 
 import SwiftUI
 
 struct MembresiaView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
 
     @State private var metodo: Membresia.Metodo = .tarjeta
     @State private var titular = ""
     @State private var numero = ""
-    @State private var vence = ""
+    @State private var venceMes = 0
+    @State private var venceAnio = 0
     @State private var cvv = ""
     @State private var enviando = false
     @State private var actualizando = false
     @State private var error: String?
-    @State private var confirmandoSalida = false
 
     private var membresia: Membresia? { store.usuario?.membresia }
 
@@ -29,7 +30,21 @@ struct MembresiaView: View {
     private var formularioValido: Bool {
         guard metodo == .tarjeta else { return true }
         return (13...19).contains(digitos.count) && titular.trimmingCharacters(in: .whitespaces).count >= 3
+            && fechaValida
     }
+
+    private static let hoy = Calendar.current.dateComponents([.year, .month], from: .now)
+    private static let anioActual = hoy.year ?? 2026
+    private static let mesActual = hoy.month ?? 1
+    private static let nombresMes = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+
+    /// La tarjeta debe vencer este mes o después.
+    private var fechaValida: Bool {
+        guard venceMes > 0, venceAnio > 0 else { return false }
+        return (venceAnio, venceMes) >= (Self.anioActual, Self.mesActual)
+    }
+
+    private var fechaVencida: Bool { venceMes > 0 && venceAnio > 0 && !fechaValida }
 
     var body: some View {
         ScrollView {
@@ -43,9 +58,9 @@ struct MembresiaView: View {
                     }
                 }
                 Button {
-                    confirmandoSalida = true
+                    dismiss()
                 } label: {
-                    Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
+                    Text(membresia?.activa == true ? "Listo" : "Seguir con el plan gratuito")
                 }
                 .buttonStyle(.ecoSecundario)
                 Text(Marca.pie)
@@ -60,9 +75,6 @@ struct MembresiaView: View {
         .background(Color.ecoFondo)
         .refreshable { await store.actualizarMembresia() }
         .alertaError($error)
-        .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmandoSalida, titleVisibility: .visible) {
-            Button("Cerrar sesión", role: .destructive) { store.cerrarSesion() }
-        }
     }
 
     // MARK: - Secciones
@@ -72,7 +84,7 @@ struct MembresiaView: View {
             LogoMarca()
             VStack(alignment: .leading, spacing: 2) {
                 Text("Membresía").estiloSeccion()
-                Text("Activa tu cuenta")
+                Text(membresia?.activa == true ? "Tu membresía" : "Pásate a la membresía")
                     .font(.title.weight(.semibold))
                     .foregroundStyle(Color.ecoTinta)
             }
@@ -81,7 +93,20 @@ struct MembresiaView: View {
 
     @ViewBuilder
     private func estado(_ m: Membresia) -> some View {
-        if let p = m.pendiente {
+        if m.activa {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Membresía activa", systemImage: "checkmark.seal.fill")
+                    .font(.headline)
+                    .foregroundStyle(Color.ecoVerde)
+                if let hasta = m.vigenteHasta {
+                    Text("Vigente hasta el \(hasta.formatted(date: .long, time: .omitted)) · quedan \(m.diasRestantes) días.")
+                        .font(.subheadline).foregroundStyle(Color.ecoTintaSuave)
+                }
+                Text("Puedes renovar por adelantado: los días se suman a tu periodo actual.")
+                    .font(.footnote).foregroundStyle(Color.ecoTintaSuave)
+            }
+            .tarjetaEco()
+        } else if let p = m.pendiente {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Pago en revisión", systemImage: "hourglass")
                     .font(.headline)
@@ -103,16 +128,15 @@ struct MembresiaView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Text(m.vigenteHasta == nil ? "Sin membresía" : "Membresía vencida")
+                Text("Estás en el plan gratuito")
                     .font(.headline)
                     .foregroundStyle(Color.ecoTinta)
                 if let hasta = m.vigenteHasta {
-                    Text("Venció el \(hasta.formatted(date: .long, time: .omitted)). Renueva para seguir publicando y operando.")
-                        .font(.subheadline).foregroundStyle(Color.ecoTintaSuave)
-                } else {
-                    Text("Para usar LÜMA en la app y en la web necesitas una membresía activa.")
+                    Text("Tu membresía venció el \(hasta.formatted(date: .long, time: .omitted)).")
                         .font(.subheadline).foregroundStyle(Color.ecoTintaSuave)
                 }
+                Text("Incluye donar, recibir donaciones y el mapa de centros de acopio. Con la membresía también vendes, compras e intercambias.")
+                    .font(.subheadline).foregroundStyle(Color.ecoTintaSuave)
                 if let r = m.rechazo {
                     Label("Tu pago \(r.referencia) fue rechazado: \(r.motivo). Puedes registrar uno nuevo.",
                           systemImage: "exclamationmark.triangle")
@@ -137,8 +161,8 @@ struct MembresiaView: View {
                 Text("\(m.moneda) / mes").font(.subheadline.weight(.semibold)).opacity(0.8)
             }
             VStack(alignment: .leading, spacing: 6) {
-                ForEach(["Publicar materiales y alimentos", "Solicitar y comprar en el marketplace",
-                         "Operaciones, estadísticas e historial", "App móvil y web"], id: \.self) { beneficio in
+                ForEach(["Vender e intercambiar materiales", "Comprar en el marketplace",
+                         "Venta de alimentos con descuento", "Estadísticas e historial", "Sin comisiones por operación"], id: \.self) { beneficio in
                     Label(beneficio, systemImage: "checkmark.circle.fill").font(.subheadline)
                 }
             }
@@ -154,7 +178,7 @@ struct MembresiaView: View {
 
     private func formulario(_ m: Membresia) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Pagar membresía").font(.headline).foregroundStyle(Color.ecoTinta)
+            Text(m.activa ? "Renovar por adelantado" : "Pagar membresía").font(.headline).foregroundStyle(Color.ecoTinta)
             Label("Pago simulado: no se realiza ningún cargo. Queda en revisión hasta que un administrador lo valide.",
                   systemImage: "info.circle")
                 .font(.footnote)
@@ -199,13 +223,37 @@ struct MembresiaView: View {
                 }
                 HStack(spacing: 12) {
                     CampoEco(etiqueta: "Vence", icono: "calendar") {
-                        TextField("MM/AA", text: $vence).keyboardType(.numbersAndPunctuation)
+                        Menu {
+                            Picker("Mes", selection: $venceMes) {
+                                ForEach(1...12, id: \.self) { m in
+                                    Text("\(String(format: "%02d", m)) · \(Self.nombresMes[m - 1])").tag(m)
+                                }
+                            }
+                            Picker("Año", selection: $venceAnio) {
+                                ForEach(Self.anioActual...(Self.anioActual + 12), id: \.self) { a in
+                                    Text(String(a)).tag(a)
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                Text(venceMes > 0 ? String(format: "%02d", venceMes) : "MM")
+                                Text("/")
+                                Text(venceAnio > 0 ? String(venceAnio % 100) : "AA")
+                                Spacer()
+                                Image(systemName: "chevron.up.chevron.down").font(.caption)
+                            }
+                            .foregroundStyle(venceMes > 0 && venceAnio > 0 ? Color.ecoTinta : Color.ecoTintaSuave)
+                        }
                     }
                     CampoEco(etiqueta: "CVV", icono: "lock") {
                         SecureField("123", text: $cvv).keyboardType(.numberPad)
                     }
                 }
-                Text("Solo se guardan los últimos 4 dígitos; la fecha y el CVV no se envían.")
+                if fechaVencida {
+                    Label("La tarjeta está vencida.", systemImage: "exclamationmark.circle")
+                        .font(.caption).foregroundStyle(Color.ecoAlerta)
+                }
+                Text("Solo se guardan los últimos 4 dígitos; la fecha se valida pero no se guarda y el CVV no se envía.")
                     .font(.caption).foregroundStyle(Color.ecoTintaSuave)
             } else {
                 Text("Se generará una referencia simulada para el pago por \(metodo.nombre.lowercased()).")
@@ -229,8 +277,9 @@ struct MembresiaView: View {
         enviando = true
         defer { enviando = false }
         do {
-            try await store.pagarMembresia(metodo: metodo, titular: titular, numero: numero)
-            numero = ""; vence = ""; cvv = ""
+            try await store.pagarMembresia(metodo: metodo, titular: titular, numero: numero,
+                                           venceMes: venceMes, venceAnio: venceAnio)
+            numero = ""; venceMes = 0; venceAnio = 0; cvv = ""
         } catch {
             self.error = error.localizedDescription
         }

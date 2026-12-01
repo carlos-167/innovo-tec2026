@@ -3,7 +3,7 @@
 Convenciones:
 - Montos y cantidades viajan como texto ("3145.00") para no perder precisión.
 - Cada estado trae su código ("estado") y su texto para mostrar ("estado_display").
-- Un participante solo ve SU comisión (RNF-013).
+- Un participante solo ve SU papel en la operación (RNF-013).
 """
 from decimal import Decimal
 
@@ -261,8 +261,6 @@ class OperacionSerializer(serializers.ModelSerializer):
     modalidad_cobro_display = serializers.CharField(source="get_modalidad_cobro_display", read_only=True)
     historial = HistorialOperacionSerializer(many=True, read_only=True)
     mi_rol = serializers.SerializerMethodField()
-    mi_porcentaje = serializers.SerializerMethodField()
-    mi_comision = serializers.SerializerMethodField()
     acciones = serializers.SerializerMethodField()
 
     class Meta:
@@ -270,7 +268,7 @@ class OperacionSerializer(serializers.ModelSerializer):
         fields = ("id", "folio", "publicacion", "publicacion_titulo", "tipo", "tipo_display", "mi_rol",
                   "generador_nombre", "comprador_nombre", "unidad", "precio_unitario",
                   "cantidad_acordada", "cantidad_entregada", "cantidad_aceptada", "cantidad_aprovechada",
-                  "valor_comercial", "mi_porcentaje", "mi_comision", "modalidad_cobro", "modalidad_cobro_display",
+                  "valor_comercial", "modalidad_cobro", "modalidad_cobro_display",
                   "estado", "estado_display", "fecha_programada", "creada", "actualizada", "historial", "acciones")
 
     def _rol(self, op):
@@ -283,22 +281,6 @@ class OperacionSerializer(serializers.ModelSerializer):
 
     def get_mi_rol(self, op):
         return self._rol(op)
-
-    def get_mi_porcentaje(self, op):
-        rol = self._rol(op)
-        if rol is None:
-            return None
-        return str(op.pct_generador if rol == "generador" else op.pct_comprador)
-
-    def get_mi_comision(self, op):
-        rol = self._rol(op)
-        if rol is None or not op.genera_comision:
-            return None
-        com = next((c for c in op.comisiones.all() if c.parte == rol), None)
-        if com is None:
-            return None
-        return {"porcentaje": str(com.porcentaje), "base": str(com.base), "monto": str(com.monto),
-                "estado": com.estado, "estado_display": com.get_estado_display()}
 
     def get_acciones(self, op):
         return permisos.acciones_operacion(op, self._rol(op))

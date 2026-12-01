@@ -25,16 +25,12 @@ struct ContentView: View {
             } else if store.usuario == nil {
                 LoginView()
                     .transition(.opacity)
-            } else if store.usuario?.bloqueadoPorMembresia == true {
-                MembresiaView()
-                    .transition(.opacity)
             } else {
                 MainTabView()
                     .transition(.opacity)
             }
         }
         .animation(.default, value: store.usuario?.id)
-        .animation(.default, value: store.usuario?.bloqueadoPorMembresia)
         .task { await store.restaurarSesion() }
     }
 }

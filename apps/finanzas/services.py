@@ -1,11 +1,10 @@
 """Cobros, liquidaciones y conciliación (MF-07, MF-08)."""
 from decimal import Decimal
 
-from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.operaciones.models import Comision, Operacion, redondear
+from apps.operaciones.models import Operacion
 from apps.operaciones.services import ErrorNegocio, cambiar_estado
 
 from .models import Conciliacion, Liquidacion, Pago
@@ -37,21 +36,8 @@ def registrar_pago_material(op, metodo, referencia, usuario, clave):
 
 
 @transaction.atomic
-def registrar_cobro_comision(op, parte, metodo, referencia, usuario):
-    op = Operacion.objects.select_for_update().get(pk=op.pk)
-    com = Comision.objects.select_for_update().get(operacion=op, parte=parte)
-    if com.estado != Comision.EXIGIBLE:
-        raise ErrorNegocio(f"La comisión está «{com.get_estado_display()}»; solo se cobra cuando es exigible.")
-    concepto = Pago.COM_GEN if parte == "generador" else Pago.COM_COMP
-    _crear_pago(op, concepto, com.monto, metodo, referencia, f"com-{op.pk}-{parte}", usuario)
-    com.estado = Comision.COBRADA
-    com.save(update_fields=["estado"])
-    return com
-
-
-@transaction.atomic
 def liquidar_generador(op, referencia, usuario):
-    """Descuenta la comisión del generador y libera el resto (el dinero recibido no es ingreso de LÜMA)."""
+    """Entrega al generador el valor del material (el dinero recibido no es ingreso de LÜMA)."""
     op = Operacion.objects.select_for_update().get(pk=op.pk)
     liq = getattr(op, "liquidacion", None)
     if liq is None:
@@ -60,18 +46,13 @@ def liquidar_generador(op, referencia, usuario):
         raise ErrorNegocio("Ya se liquidó al generador.")
     if op.estado not in (Operacion.EN_CONFIRMACION, Operacion.CONCILIADA):
         raise ErrorNegocio("Solo se liquida después de que el comprador confirma la recepción.")
-    com = Comision.objects.select_for_update().get(operacion=op, parte="generador")
     valor = op.valor_comercial
-    liq.comision_generador = com.monto
-    liq.monto_a_liquidar = valor - com.monto
+    liq.monto_a_liquidar = min(valor, liq.monto_recibido)
     liq.reembolso_pendiente = max(Decimal("0"), liq.monto_recibido - valor)
     liq.estado = Liquidacion.LIQUIDADA
     liq.referencia = referencia
     liq.fecha = timezone.now()
     liq.save()
-    if com.estado == Comision.EXIGIBLE:
-        com.estado = Comision.COBRADA  # se descuenta del pago al generador
-        com.save(update_fields=["estado"])
     return liq
 
 
@@ -80,12 +61,8 @@ def conciliar(op, usuario, notas=""):
     op = Operacion.objects.select_for_update().get(pk=op.pk)
     if op.estado != Operacion.EN_CONFIRMACION:
         raise ErrorNegocio("Solo se concilian operaciones en confirmación.")
-    if op.genera_comision:
-        pendientes = op.comisiones.filter(estado__in=[Comision.CALCULADA, Comision.EXIGIBLE])
-        if pendientes.exists():
-            raise ErrorNegocio("Hay comisiones sin cobrar. Regístralas antes de conciliar.")
     diferencia = Decimal("0")
-    if op.modalidad_cobro == Operacion.PLATAFORMA and op.genera_comision:
+    if op.modalidad_cobro == Operacion.PLATAFORMA and op.tipo == "venta":
         liq = getattr(op, "liquidacion", None)
         if liq is None or liq.estado != Liquidacion.LIQUIDADA:
             raise ErrorNegocio("Falta liquidar al generador antes de conciliar.")

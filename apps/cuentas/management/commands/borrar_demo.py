@@ -5,7 +5,7 @@ Uso:
     python manage.py borrar_demo --confirmar  # lo borra
 
 Se borra: las cuentas demo (correo @demo.ecocircular.test), sus empresas de ejemplo, y todo lo que
-dependa de ellas (publicaciones, solicitudes, operaciones con sus comisiones y pagos, alimentos) más
+dependa de ellas (publicaciones, solicitudes, operaciones con sus pagos, alimentos) más
 los dos artículos de ejemplo. NO se toca el catálogo (categorías y materiales) ni nada de cuentas reales
 que no esté ligado a los datos demo.
 """
@@ -69,7 +69,7 @@ class Command(BaseCommand):
             Liquidacion.objects.filter(operacion_id__in=ids_ops).delete()
             Conciliacion.objects.filter(operacion_id__in=ids_ops).delete()
             Incidencia.objects.filter(Q(operacion_id__in=ids_ops) | Q(abierta_por__in=usuarios)).delete()
-            Operacion.objects.filter(id__in=ids_ops).delete()  # historial y comisiones se van en cascada
+            Operacion.objects.filter(id__in=ids_ops).delete()  # el historial se va en cascada
             solicitudes.delete()
             publicaciones.delete()
             alimentos.delete()

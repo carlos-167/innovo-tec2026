@@ -3,21 +3,19 @@
 {% block seccion %}
 <div class="mb-4 flex items-center justify-between"><h1 class="titulo-pagina mb-4">Operaciones y finanzas</h1><a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'panel:operacion_nueva' %}">+ Nueva operación</a></div>
 <div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
-  <div class="tarjeta p-5"><p class="kpi-etiqueta">Calculadas</p><p class="kpi-valor">{{ comisiones.calculada|dinero }}</p></div>
-  <div class="rounded-2xl bg-amber-50 p-5"><p class="kpi-etiqueta text-amber-800">Exigibles (por cobrar)</p><p class="kpi-valor text-amber-900">{{ comisiones.exigible|dinero }}</p></div>
-  <div class="rounded-2xl bg-eco-100/60 p-5"><p class="kpi-etiqueta text-emerald-800">Cobradas</p><p class="kpi-valor text-emerald-900">{{ comisiones.cobrada|dinero }}</p></div>
+  <div class="rounded-2xl bg-eco-100/60 p-5"><p class="kpi-etiqueta text-emerald-800">Membresías · este mes</p><p class="kpi-valor text-emerald-900">{{ membresias.ingreso_mes|dinero }}</p><p class="kpi-nota">Total: {{ membresias.ingreso_total|dinero }} (pagos simulados)</p></div>
+  <div class="tarjeta p-5"><p class="kpi-etiqueta">Membresías activas</p><p class="kpi-valor">{{ membresias.activas }}</p></div>
+  <a href="{% url 'panel:membresias' %}" class="rounded-2xl bg-amber-50 p-5 hover:ring-2 hover:ring-amber-200"><p class="kpi-etiqueta text-amber-800">Pagos por validar</p><p class="kpi-valor text-amber-900">{{ membresias.pendientes }}</p></a>
 </div>
 <form class="mb-4 flex flex-wrap items-center gap-2 text-sm"><input name="q" maxlength="100" value="{{ q }}" placeholder="Folio o título" class="rounded-lg border px-3 py-2">
   <select name="estado" class="rounded-lg border px-3 py-2"><option value="">Todos los estados</option>{% for v, l in estados %}<option value="{{ v }}" {% if estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="cobro" class="rounded-lg border px-3 py-2"><option value="">Ambas modalidades</option>{% for v, l in modalidades %}<option value="{{ v }}" {% if cobro == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-  <label class="flex items-center gap-1"><input type="checkbox" name="pendiente_cobro" value="1" {% if pend %}checked{% endif %}> Con comisiones pendientes</label>
   <button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Filtrar</button></form>
 <div class="overflow-x-auto tarjeta"><table class="w-full text-left text-sm">
-<thead class="tabla-cab"><tr><th class="px-4 py-2">Folio</th><th>Partes</th><th>Valor</th><th>Com. G</th><th>Com. C</th><th>Cobro</th><th>Estado</th></tr></thead><tbody class="divide-y">
+<thead class="tabla-cab"><tr><th class="px-4 py-2">Folio</th><th>Partes</th><th>Tipo</th><th>Valor</th><th>Cobro</th><th>Estado</th></tr></thead><tbody class="divide-y">
 {% for o in pagina %}<tr class="hover:bg-arena"><td class="px-4 py-3"><a class="font-medium text-eco-700 hover:underline" href="{% url 'panel:finanzas_operacion' o.pk %}">{{ o.folio }}</a></td>
-<td class="text-xs">{{ o.nombre_generador }} → {{ o.nombre_comprador }}</td><td>{{ o.valor_comercial|dinero }}</td>
-{% for c in o.comisiones.all %}<td>{{ c.monto|dinero }}<br>{% badge c.estado c.get_estado_display %}</td>{% empty %}<td>—</td><td>—</td>{% endfor %}
+<td class="text-xs">{{ o.nombre_generador }} → {{ o.nombre_comprador }}</td><td>{{ o.get_tipo_display }}</td><td>{{ o.valor_comercial|dinero }}</td>
 <td class="text-xs">{{ o.get_modalidad_cobro_display }}</td><td>{% badge o.estado o.get_estado_display %}</td></tr>
-{% empty %}<tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Sin operaciones.</td></tr>{% endfor %}</tbody></table></div>
+{% empty %}<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Sin operaciones.</td></tr>{% endfor %}</tbody></table></div>
 {% include "partials/_paginacion.html" %}
 {% endblock %}

@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.cuentas.models import BitacoraAdmin, Rol, Usuario
@@ -11,6 +12,9 @@ from apps.cuentas.views import requiere_roles
 
 from . import servicios
 from .models import PagoMembresia
+
+MESES = [(i, f"{i:02d} · {n}") for i, n in enumerate(
+    ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"], start=1)]
 
 VALIDAN = (Rol.SUPERADMIN, Rol.ADMIN_FINANCIERO, Rol.ADMIN_OPERATIVO)
 
@@ -22,15 +26,18 @@ def estado(request):
     if request.method == "POST":
         try:
             pago = servicios.registrar_pago(request.user, request.POST.get("metodo", ""),
-                                            request.POST.get("titular", ""), request.POST.get("numero", ""))
+                                            request.POST.get("titular", ""), request.POST.get("numero", ""),
+                                            request.POST.get("vence_mes"), request.POST.get("vence_anio"))
             messages.success(request, f"Pago simulado registrado (folio {pago.referencia}). Un administrador lo validará en breve.")
         except servicios.ErrorMembresia as e:
             messages.error(request, str(e))
         return redirect("membresias:estado")
+    hoy = timezone.localdate()
     return render(request, "membresias/estado.html", {
         "m": servicios.resumen(request.user),
         "historial": request.user.pagos_membresia.all()[:12],
         "metodos": [m for m in PagoMembresia.METODOS if m[0] != PagoMembresia.CORTESIA],
+        "meses": MESES, "anios": range(hoy.year, hoy.year + 13), "hoy": hoy,
     })
 
 

@@ -13,7 +13,7 @@ nonisolated struct Notificacion: Identifiable, Hashable, Codable, Sendable {
         case nuevaSolicitud = "nueva_solicitud"
         case contraoferta
         case ofertaResuelta = "oferta_resuelta"
-        case comisionPendiente = "comision_pendiente"
+        case pagoPendiente = "pago_pendiente"
         case pagoRecibido = "pago_recibido"
         case recoleccion
         case entregaConfirmada = "entrega_confirmada"
@@ -26,7 +26,7 @@ nonisolated struct Notificacion: Identifiable, Hashable, Codable, Sendable {
             case .nuevaSolicitud: "tray.and.arrow.down"
             case .contraoferta: "arrow.left.arrow.right"
             case .ofertaResuelta: "checkmark.seal"
-            case .comisionPendiente: "percent"
+            case .pagoPendiente: "creditcard"
             case .pagoRecibido: "banknote"
             case .recoleccion: "truck.box"
             case .entregaConfirmada: "shippingbox"

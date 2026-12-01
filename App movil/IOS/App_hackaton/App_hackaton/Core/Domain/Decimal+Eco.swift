@@ -3,7 +3,7 @@
 //  EcoCircular
 //
 //  Dinero y cantidades se manejan SIEMPRE como Decimal (igual que DecimalField
-//  en Django) para no arrastrar errores de punto flotante en las comisiones.
+//  en Django) para no arrastrar errores de punto flotante en los montos.
 //
 
 import Foundation

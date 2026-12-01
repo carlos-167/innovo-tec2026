@@ -1,6 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
+from apps.centros.api import CentrosView
 from apps.membresias.api import MembresiaView, PagarMembresiaView
 
 from . import views
@@ -26,6 +27,7 @@ urlpatterns = [
     path("estadisticas/", views.EstadisticasView.as_view(), name="estadisticas"),
     path("notificaciones/", views.NotificacionesView.as_view(), name="notificaciones"),
     path("membresia/", MembresiaView.as_view(), name="membresia"),
+    path("centros/", CentrosView.as_view(), name="centros"),
     path("membresia/pagar/", PagarMembresiaView.as_view(), name="membresia_pagar"),
     path("ia/detectar-material/", views.DetectarMaterialView.as_view(), name="detectar_material"),
     path("", include(router.urls)),

@@ -3,8 +3,8 @@ from django.db import models
 
 
 class Pago(models.Model):
-    MATERIAL, COM_GEN, COM_COMP = "material", "comision_generador", "comision_comprador"
-    CONCEPTOS = [(MATERIAL, "Pago del material"), (COM_GEN, "Comisión del generador"), (COM_COMP, "Comisión del comprador")]
+    MATERIAL = "material"
+    CONCEPTOS = [(MATERIAL, "Pago del material")]
     PENDIENTE, CONFIRMADO, REEMBOLSADO = "pendiente", "confirmado", "reembolsado"
     ESTADOS = [(PENDIENTE, "Pendiente"), (CONFIRMADO, "Confirmado"), (REEMBOLSADO, "Reembolsado")]
     METODOS = [("transferencia", "Transferencia"), ("efectivo", "Efectivo"), ("tarjeta", "Tarjeta"), ("proveedor", "Proveedor de pagos")]
@@ -28,12 +28,11 @@ class Pago(models.Model):
 
 
 class Liquidacion(models.Model):
-    """Modalidad B: lo que se entrega al generador tras descontar sus comisiones (decisión 3, opción base)."""
+    """Modalidad B: lo que LÜMA recibe del comprador y entrega íntegro al generador (sin comisiones)."""
 
     PENDIENTE, LIQUIDADA = "pendiente", "liquidada"
     operacion = models.OneToOneField("operaciones.Operacion", on_delete=models.PROTECT, related_name="liquidacion")
     monto_recibido = models.DecimalField(max_digits=14, decimal_places=2)
-    comision_generador = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     monto_a_liquidar = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     reembolso_pendiente = models.DecimalField("reembolso pendiente al comprador", max_digits=14, decimal_places=2, default=0)
     estado = models.CharField(max_length=10, choices=[(PENDIENTE, "Pendiente"), (LIQUIDADA, "Liquidada")], default=PENDIENTE)
@@ -58,7 +57,6 @@ class Factura(models.Model):
         (ERROR, "Con error de emisión"),
     ]
     operacion = models.ForeignKey("operaciones.Operacion", on_delete=models.PROTECT, related_name="facturas")
-    comision = models.OneToOneField("operaciones.Comision", null=True, blank=True, on_delete=models.PROTECT, related_name="factura")
     concepto = models.CharField(max_length=120)
     emisor = models.CharField(max_length=200, default="EcoCircular")
     receptor_usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="facturas_recibidas")

@@ -1,0 +1,75 @@
+{% extends "panel/base_panel.html" %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block seccion %}
+<a href="{% url 'panel:centros' %}" class="text-sm text-slate-500 hover:underline">← Centros de acopio</a>
+<h1 class="titulo-pagina mb-5 mt-2">{% if centro %}Editar «{{ centro.nombre }}»{% else %}Nuevo centro de acopio{% endif %}</h1>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <form method="post" class="tarjeta space-y-4 p-6">{% csrf_token %}
+    {% include "partials/_form.html" %}
+    <button class="rounded-lg bg-eco-600 px-5 py-2.5 text-white hover:bg-eco-700">Guardar</button>
+  </form>
+
+  <div class="lg:sticky lg:top-6 lg:self-start">
+    <div class="tarjeta p-4">
+      <p class="mb-2 text-sm font-semibold">Ubicación</p>
+      <div class="mb-3 flex gap-2">
+        <input id="geo-buscar" maxlength="200" class="flex-1 rounded-lg border px-3 py-2 text-sm" placeholder="Busca la dirección (ej. Av. Juárez 100, Pachuca)">
+        <button type="button" id="geo-btn" class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white">Buscar</button>
+      </div>
+      <p id="geo-msg" class="mb-2 hidden text-xs"></p>
+      <div id="mapa-form" style="height: 420px; border-radius: .75rem; z-index: 0"></div>
+      <p class="mt-2 text-xs text-slate-500">Haz clic en el mapa o arrastra el marcador para fijar la latitud y longitud.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+  var lat = document.getElementById('id_latitud'), lng = document.getElementById('id_longitud');
+  var dir = document.getElementById('id_direccion'), mun = document.getElementById('id_municipio'), edo = document.getElementById('id_estado_geo');
+  var VISTAS = { 'Hidalgo': [[20.48, -98.86], 9], 'Ciudad de México': [[19.38, -99.14], 11] };
+  var inicial = (lat.value && lng.value) ? [[+lat.value, +lng.value], 16] : (VISTAS[edo.value] || [[23.6, -102.5], 5]);
+  var mapa = L.map('mapa-form').setView(inicial[0], inicial[1]);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19, subdomains: 'abcd',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+  }).addTo(mapa);
+  var marcador = null;
+  function poner(la, lo, centrar) {
+    la = +(+la).toFixed(6); lo = +(+lo).toFixed(6);
+    lat.value = la; lng.value = lo;
+    if (!marcador) {
+      marcador = L.marker([la, lo], { draggable: true }).addTo(mapa);
+      marcador.on('dragend', function () { var p = marcador.getLatLng(); poner(p.lat, p.lng, false); });
+    } else { marcador.setLatLng([la, lo]); }
+    if (centrar) mapa.setView([la, lo], Math.max(mapa.getZoom(), 16));
+  }
+  if (lat.value && lng.value) poner(lat.value, lng.value, false);
+  mapa.on('click', function (e) { poner(e.latlng.lat, e.latlng.lng, false); });
+  [lat, lng].forEach(function (i) { i.addEventListener('change', function () { if (lat.value && lng.value) poner(lat.value, lng.value, true); }); });
+  edo.addEventListener('change', function () { if (!marcador && VISTAS[edo.value]) mapa.setView(VISTAS[edo.value][0], VISTAS[edo.value][1]); });
+
+  var buscar = document.getElementById('geo-buscar'), msg = document.getElementById('geo-msg');
+  buscar.value = [dir.value, mun.value, edo.value].filter(Boolean).join(', ');
+  function aviso(t, error) { msg.textContent = t; msg.className = 'mb-2 text-xs ' + (error ? 'text-red-600' : 'text-slate-500'); }
+  function geocodificar() {
+    var q = buscar.value.trim();
+    if (!q) return;
+    aviso('Buscando…');
+    // Geocodificador público de OpenStreetMap (uso ligero, solo desde el panel).
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=mx&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'es' } })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.length) { aviso('No se encontró esa dirección; ubícala con un clic en el mapa.', true); return; }
+        poner(res[0].lat, res[0].lon, true);
+        aviso('Ubicado: ' + res[0].display_name + '. Ajusta el marcador si hace falta.');
+      })
+      .catch(function () { aviso('No se pudo buscar ahora; ubica el punto con un clic en el mapa.', true); });
+  }
+  document.getElementById('geo-btn').addEventListener('click', geocodificar);
+  buscar.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); geocodificar(); } });
+})();
+</script>
+{% endblock %}
