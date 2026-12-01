@@ -45,7 +45,7 @@ def _pag(request, qs, n=20):
 @requiere_roles(*CUALQUIER_ADMIN)
 def inicio(request):
     if not request.user.tiene_rol(*ESTADISTICAS):
-        return redirect("panel:contenido_lista")
+        return redirect("panel:crud_lista", "contenido")
     f = Filtros(request.GET)
     datos = calcular(f)
     ctx = {

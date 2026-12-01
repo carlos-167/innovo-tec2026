@@ -1,0 +1,33 @@
+/*
+  Tokens visuales de EcoCircular.
+  Un diseño nuevo normalmente solo necesita cambiar estos valores (o
+  reemplazar este archivo desde temas/<nombre>/static/css/tema.css).
+  Los colores van como "R G B" para que Tailwind pueda aplicar opacidad.
+*/
+:root {
+  --eco-50: 236 253 245;
+  --eco-100: 209 250 229;
+  --eco-600: 5 150 105;
+  --eco-700: 4 120 87;
+  --eco-800: 6 95 70;
+  --eco-900: 6 78 59;
+
+  --fuente: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ancho-contenido: 1760px;
+  --radio: 0.75rem;
+}
+
+body {
+  font-family: var(--fuente);
+}
+
+/* Contenedor principal: ocupa casi todo el ancho en pantallas grandes. */
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-contenido);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+@media (min-width: 1024px) {
+  .contenedor { padding-inline: 2rem; }
+}

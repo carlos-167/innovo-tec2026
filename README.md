@@ -46,6 +46,14 @@ disputas y casos especiales, contenido «Aprende» y bitácora.
 Roles: R01 todo · R02 moderación, empresas, disputas, catálogo y operaciones (sin dinero) · R03 operaciones, cobros,
 facturas y tarifas · R09 contenido.
 
+## Diseño intercambiable
+
+La presentación está aislada de la lógica. Para instalar un diseño nuevo se
+crea `temas/<nombre>/{templates,static}` y se activa con `TEMA=<nombre>` en
+`.env`; solo hay que incluir lo que cambie. Colores, tipografía y anchos viven
+en `static/css/tema.css`. Guía completa y contrato de plantillas en
+[DISENO.md](DISENO.md).
+
 ## Pruebas
 
 ```powershell

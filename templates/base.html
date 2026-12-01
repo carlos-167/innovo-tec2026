@@ -4,15 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}EcoCircular{% endblock %}</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config = { theme: { extend: { colors: { eco: { 50:'#ecfdf5', 100:'#d1fae5', 600:'#059669', 700:'#047857', 800:'#065f46', 900:'#064e3b' } } } } }</script>
+  {% include "partials/_tema.html" %}
   {% block head %}{% endblock %}
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
 <header class="border-b border-slate-200 bg-white">
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+  <div class="contenedor flex items-center justify-between gap-4 py-3">
     <a href="{% url 'portal:entrada' %}" class="flex items-center gap-2 text-lg font-bold text-eco-700">
-      <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-eco-600 text-white">♻</span> EcoCircular
+      <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-eco-600 text-sm text-white">E</span> EcoCircular
     </a>
     <nav class="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-600">
       {% if user.is_authenticated %}
@@ -27,7 +26,7 @@
     </nav>
   </div>
 </header>
-<main class="mx-auto max-w-6xl px-4 py-6">
+<main class="contenedor py-6">
   {% include "partials/_mensajes.html" %}
   {% block content %}{% endblock %}
 </main>
