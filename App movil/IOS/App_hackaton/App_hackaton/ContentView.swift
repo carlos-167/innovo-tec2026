@@ -35,13 +35,7 @@ struct ContentView: View {
     }
 }
 
-#Preview("Sin sesión") {
-    ContentView()
-        .environment(AppStore(repositorio: InMemoryEcoRepository()))
-        .tint(.ecoVerde)
-}
-
-#Preview("Con sesión") {
+#Preview {
     ContentView()
         .environment(AppStore.preview())
         .tint(.ecoVerde)

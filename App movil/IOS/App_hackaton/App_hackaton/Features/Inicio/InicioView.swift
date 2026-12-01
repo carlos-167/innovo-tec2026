@@ -203,5 +203,5 @@ private struct AccionRapida: View {
 
 #Preview {
     NavigationStack { InicioView().destinosEco() }
-        .environment(AppStore.preview(como: MockData.comprador))
+        .environment(AppStore.preview())
 }

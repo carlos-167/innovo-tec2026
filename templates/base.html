@@ -1,7 +1,8 @@
 {% load eco %}<!doctype html>
-<html lang="es">
+<html lang="es" data-color="{{ pref_color|default:'bosque' }}" data-modo="{{ pref_modo|default:'claro' }}">
 <head>
   <meta charset="utf-8">
+  {% include "partials/_apariencia.html" %}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}EcoCircular{% endblock %}</title>
   {% include "partials/_tema.html" %}

@@ -5,7 +5,7 @@
 {% with ruta=request.resolver_match.url_name %}
     <a class="enlace-menu {% if ruta == 'mis_publicaciones' or ruta == 'publicacion_crear' or ruta == 'publicacion_editar' or ruta == 'publicacion_detalle' %}activo{% endif %}" href="{% url 'portal:mis_publicaciones' %}">Mis publicaciones</a>
     <a class="enlace-menu {% if ruta == 'historial' or ruta == 'operacion_detalle' %}activo{% endif %}" href="{% url 'portal:historial' %}">Historial completo</a>
-    <a class="enlace-menu {% if ruta == 'perfil' or ruta == 'empresa' %}activo{% endif %}" href="{% url 'cuentas:perfil' %}">Perfil y empresas</a>
+    <a class="enlace-menu {% if ruta == 'perfil' or ruta == 'empresa' %}activo{% endif %}" href="{% url 'cuentas:perfil' %}">Configuración</a>
 {% endwith %}
 {% endblock %}
 {% block content %}{% block seccion %}{% endblock %}{% endblock %}

@@ -2,19 +2,17 @@
 //  EcoRepository.swift
 //  EcoCircular
 //
-//  Contrato de acceso a datos. Hoy lo implementa `InMemoryEcoRepository`
-//  (datos estáticos); cuando conectemos Django REST Framework se agrega un
-//  `APIEcoRepository` con los mismos métodos y la UI no cambia.
+//  Contrato de acceso a datos. Lo implementa `APIEcoRepository` (Django REST Framework).
 //
-//  Endpoints actuales en apps/api/urls.py: categorias, materiales,
-//  publicaciones, operaciones. El resto se agregará en el backend.
+//  Endpoints en apps/api/urls.py y API.md del repositorio.
 //
 
 import Foundation
 
 protocol EcoRepository: AnyObject {
     // Sesión
-    func iniciarSesion(email: String, contrasena: String) async throws -> Usuario
+    /// Acepta nombre de usuario o correo, igual que la web.
+    func iniciarSesion(usuario: String, contrasena: String) async throws -> Usuario
     /// Usuario de una sesión anterior (token guardado), o nil.
     func sesionGuardada() async throws -> Usuario?
     func cerrarSesion() async
@@ -30,8 +28,8 @@ protocol EcoRepository: AnyObject {
     // Publicaciones
     func crearPublicacion(_ borrador: NuevaPublicacion, enviarARevision: Bool, por usuario: Usuario) async throws -> Publicacion
     func alternarPausa(publicacionId: Int, por usuario: Usuario) async throws
-    /// Solo para la demo: la moderación real ocurre en la web de administración.
-    func simularModeracion(publicacionId: Int, aprobar: Bool) async throws
+    /// IA: sugiere material, título y estado físico a partir de una foto JPEG.
+    func detectarMaterial(foto: Data) async throws -> DeteccionMaterial
 
     // Negociación
     func enviarSolicitud(publicacionId: Int, cantidad: Decimal, precio: Decimal, mensaje: String, por usuario: Usuario) async throws -> Solicitud

@@ -72,3 +72,23 @@ $env:USE_SQLITE = "1"; .\.venv\Scripts\python.exe manage.py test apps.portal app
 - Las siete decisiones de negocio abiertas (sección 9 del documento): el código sigue la propuesta vigente (comisión sobre cantidad aceptada, porcentajes por parte configurables).
 - Archivos: se guardan en `media/` local; para producción conviene Supabase Storage u otro almacenamiento de objetos.
 - Notificaciones push (FCM) para las apps móviles.
+
+## Zona de empresas e inteligencia artificial
+
+La web de cada empresa tiene tres secciones:
+
+1. **Mis publicaciones (panel principal):** indicadores (publicaciones activas, en revisión, vendido, kg entregados, operaciones en curso), ventas de los últimos 6 meses y actividad reciente.
+2. **Historial completo:** cantidades exactas por material (vendido y comprado) y por tipo de alimento, más el **Analista IA**, que interpreta esas cifras (cuánto cartón, plástico o comida se ha movido, tendencias y recomendaciones) y responde preguntas.
+3. **Configuración:** color de la interfaz (Bosque, Océano, Ciruela, Terracota, Grafito), modo claro, oscuro o igual que el sistema, datos del perfil y empresas.
+
+En la **app móvil**, al publicar con una foto (cámara o galería), la IA elige el material del catálogo (y con ello su categoría), la unidad y el estado físico, y sugiere título y descripción.
+
+La IA usa Groq. Variables de entorno (en Render → Environment):
+
+| Variable | Valor | Uso |
+|---|---|---|
+| `GROQ_API_KEY` | tu clave de https://console.groq.com/keys | obligatoria para ambas funciones |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` (predeterminado) | analista del historial |
+| `GROQ_MODEL_VISION` | `qwen/qwen3.8-27b` (predeterminado) | detección por foto en la app (`POST /api/v1/ia/detectar-material/`) |
+
+Sin `GROQ_API_KEY` la web funciona igual y las funciones de IA aparecen desactivadas. Las cifras siempre las calcula la base de datos (`apps/portal/resumen.py`); la IA solo las interpreta (`apps/portal/ia.py`). Límite: 20 consultas de IA por usuario por hora; los análisis repetidos se reutilizan 30 min.

@@ -1,37 +1,42 @@
-# EcoCircular iOS (SwiftUI)
+# LÜMA · EcoCircular iOS (SwiftUI)
 
-App nativa para iOS que sustituye a la PWA. Por ahora usa **datos estáticos** (equivalentes a `python manage.py seed --demo`) y aplica las mismas reglas de negocio que Django.
+App nativa para iOS. Trabaja **solo con datos reales**: se conecta a la API de Django
+(`https://innovo-tec2026.onrender.com/api/v1/`), que usa la base de datos de Supabase.
 
 ## Estructura (`App_hackaton/`)
 
 | Carpeta | Contenido |
 |---|---|
-| `Core/Models` | Espejo de los modelos Django: catálogo, usuario/empresa, publicación/solicitud, operación/comisión/pesos, alimentos, notificaciones. |
-| `Core/Domain` | Reglas puras: `Comisiones` (V = Q × P, dos comisiones), `ReglasOperacion` (aceptar, confirmar entrega, aprovechamiento, cancelar), `Estadisticas` (6 etapas), errores. |
-| `Core/Data` | `EcoRepository` (contrato), `InMemoryEcoRepository` (simula el backend) y `MockData`. |
+| `Core/Models` | Modelos: catálogo, usuario/empresa, publicación/solicitud, operación/comisión/pesos, alimentos, notificaciones. |
+| `Core/Domain` | Reglas: comisiones (V = Q × P), validaciones de formularios, estadísticas por etapa. |
+| `Core/Data` | `ClienteAPI` (HTTP + token en el Llavero), `MapeoAPI` (JSON → modelos), `APIEcoRepository`, `ConfiguracionAPI` (dirección del servidor). |
 | `Core/State` | `AppStore` (`@Observable`) que usan las vistas. |
-| `DesignSystem` | Verde `#2E7D4F`, badges de estado, tarjetas y alertas. |
-| `Features/*` | Pantallas: Login, Inicio, Explorar, Publicar, Operaciones, Estadísticas, Notificaciones, Perfil. |
+| `DesignSystem` | Estética LÜMA: colores, tarjetas, etiquetas de estado, botones. |
+| `Features/*` | Pantallas: Inicio de sesión, Inicio, Explorar, Publicar, Operaciones, Estadísticas, Notificaciones, Perfil. |
 
-El proyecto usa carpeta sincronizada: cualquier `.swift` dentro de `App_hackaton/` se compila sin tocar el `.xcodeproj`.
+## Inicio de sesión
 
-## Flujo de la demo
+Igual que en la web: **nombre de usuario y contraseña** (también acepta el correo).
+El token se guarda en el Llavero; al volver a abrir la app la sesión se restaura sola.
 
-1. Entrar como **Gabriela Generadora** → Publicar material → abrir la publicación pendiente → «Simular aprobación».
-2. Entrar como **Carlos Comprador** → Explorar → Solicitar.
-3. Gabriela → Operaciones → Aceptar (se reserva la cantidad, se congela la tarifa y se crea el folio).
-4. Carlos → abrir la operación → «Confirmar entrega con peso real» (p. ej. 95 entregados, 90 aceptados) → se calculan las dos comisiones sobre lo aceptado.
-5. Estadísticas → publicado vs aprovechado.
-6. Explorar → Alimentos: el yogur vencido aparece bloqueado; al publicar un alimento con caducidad pasada, el formulario lo impide.
+## Publicar con IA
 
-Cualquier contraseña no vacía funciona con datos estáticos.
+En «Publicar material» se puede tomar o elegir una foto. La app la reduce a 1280 px, la envía a
+`POST /api/v1/ia/detectar-material/` y llena material (con su categoría), unidad, estado físico,
+título y descripción sin borrar lo que ya escribiste. La foto se sube junto con la publicación.
 
-## Conectar con Django
+## Notificaciones
 
-1. Crear `APIEcoRepository: EcoRepository` con `URLSession` + `JSONDecoder` (`keyDecodingStrategy = .convertFromSnakeCase`; los `rawValue` de los enums ya coinciden con los `TextChoices`).
-2. En `App_hackatonApp.swift` cambiar `InMemoryEcoRepository()` por `APIEcoRepository(baseURL:)`.
-3. Hoy la API (`apps/api/urls.py`) solo expone categorías, materiales, publicaciones y operaciones; faltan endpoints de solicitudes, aceptar, confirmar entrega, alimentos y notificaciones, además de un login por token.
+Vienen de `GET /api/v1/notificaciones/` (solicitudes, cambios de estado y moderación, últimos 30 días).
+Lo leído se recuerda en el teléfono.
 
-## Pruebas
+## Servidor
 
-`App_hackatonTests/ReglasNegocioTests.swift` (Swift Testing) repite los casos de `apps/operations/tests.py`. Para ejecutarlas: *File → New → Target → Unit Testing Bundle* con el nombre `App_hackatonTests` y agregar ese archivo al target.
+La dirección está fija en `Core/Data/ConfiguracionAPI.swift`. Para probar contra tu Mac,
+cambia `urlBaseTexto` a `http://127.0.0.1:8000/api/v1/` (usa la IP, no «localhost»).
+El plan gratuito de Render tarda hasta un minuto en responder si estuvo inactivo.
+
+## Qué se hace en la web
+
+Moderación de publicaciones y alimentos, verificación de empresas, cobros, conciliación,
+facturación y finalización de operaciones se hacen en `/panel/`.

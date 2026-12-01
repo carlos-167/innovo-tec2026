@@ -3,7 +3,7 @@
 //  EcoCircular
 //
 //  Ficha de una publicación. Si es ajena: solicitar. Si es propia:
-//  responder solicitudes, pausar/reanudar y (demo) simular la moderación.
+//  responder solicitudes y pausar/reanudar.
 //
 
 import SwiftUI
@@ -135,12 +135,8 @@ struct PublicacionDetalleView: View {
                     ejecutar { try await store.alternarPausa(pub.id) }
                 }
             case .pendienteRevision:
-                Button("Simular aprobación", systemImage: "checkmark.seal") {
-                    ejecutar { try await store.simularModeracion(pub.id, aprobar: true) }
-                }
-                Button("Simular rechazo", systemImage: "xmark.seal", role: .destructive) {
-                    ejecutar { try await store.simularModeracion(pub.id, aprobar: false) }
-                }
+                Label("En revisión por administración", systemImage: "hourglass")
+                    .foregroundStyle(Color.ecoTintaSuave)
             default:
                 EmptyView()
             }
@@ -148,7 +144,7 @@ struct PublicacionDetalleView: View {
             Text("Gestión")
         } footer: {
             if pub.estado == .pendienteRevision {
-                Text("La moderación real se hace en la web de administración. Estos botones solo existen mientras usamos datos estáticos.")
+                Text("Un administrador la aprobará desde el panel web; después aparecerá en Explorar.")
             }
         }
     }
@@ -207,12 +203,7 @@ struct SolicitudRecibidaFila: View {
     }
 }
 
-#Preview("Ajena") {
-    NavigationStack { PublicacionDetalleView(publicacionId: 5) }
-        .environment(AppStore.preview(como: MockData.comprador))
-}
-
-#Preview("Propia") {
-    NavigationStack { PublicacionDetalleView(publicacionId: 2) }
-        .environment(AppStore.preview(como: MockData.generadora))
+#Preview {
+    NavigationStack { PublicacionDetalleView(publicacionId: 1) }
+        .environment(AppStore.preview())
 }

@@ -77,3 +77,20 @@ curl -H "Authorization: Token $TOKEN" http://127.0.0.1:8000/api/v1/publicaciones
 ```
 
 Con `DEBUG=True`, abrir `http://127.0.0.1:8000/api/v1/` en el navegador (con sesión iniciada en la web) muestra la API navegable.
+
+## Inteligencia artificial
+
+`POST /api/v1/ia/detectar-material/` · multipart con el campo `foto` (JPG/PNG/WebP, máx. 5 MB) · requiere token.
+
+Respuesta 200:
+```json
+{"material_id": 12, "material": "Cartón", "categoria": "Papel y cartón", "unidad": "kg",
+ "categoria_sugerida": "", "confianza": "alta", "que_se_ve": "Cajas de cartón dobladas",
+ "titulo": "Cajas de cartón corrugado", "descripcion": "…", "estado_fisico": "empacado", "modelo": "qwen/qwen3.8-27b"}
+```
+`material_id` es `null` si ningún material del catálogo coincide (entonces `categoria_sugerida` trae una pista).
+Errores: 400 sin foto o muy grande; 503 si falta `GROQ_API_KEY`, se alcanzó el límite (20/h) o Groq no respondió. Siempre con `{"detalle": "..."}`.
+
+## Notificaciones
+
+`GET /api/v1/notificaciones/` · avisos de los últimos 30 días generados con datos reales: solicitudes nuevas a tus publicaciones, respuesta a tus solicitudes, cambios de estado de tus operaciones hechos por la otra parte o por administración, y resultados de moderación. Lista (sin paginar, máx. 60) de `{id, tipo, titulo, mensaje, operacion_id, publicacion_id, creada_en}`. La app guarda en el teléfono qué ya se leyó.

@@ -36,9 +36,9 @@ final class APIEcoRepository: EcoRepository {
         }
     }
 
-    func iniciarSesion(email: String, contrasena: String) async throws -> Usuario {
+    func iniciarSesion(usuario: String, contrasena: String) async throws -> Usuario {
         let respuesta: LoginDTO = try await cliente.post("auth/login/", cuerpo: [
-            "usuario": email.trimmingCharacters(in: .whitespaces), "contrasena": contrasena,
+            "usuario": usuario.trimmingCharacters(in: .whitespaces), "contrasena": contrasena,
         ])
         cliente.token = respuesta.token
         AlmacenToken.guardar(respuesta.token)
@@ -108,9 +108,24 @@ final class APIEcoRepository: EcoRepository {
     }
 
     /// La API aún no tiene notificaciones (llegarán con FCM).
-    func notificaciones(usuarioId: Int) async throws -> [Notificacion] { [] }
+    func notificaciones(usuarioId: Int) async throws -> [Notificacion] {
+        let lista: [NotificacionDTO] = try await cliente.get("notificaciones/")
+        let ultimaLectura = UserDefaults.standard.object(forKey: Self.claveLectura(usuarioId)) as? Date ?? .distantPast
+        return lista.compactMap { dto in
+            guard let tipo = Notificacion.Tipo(rawValue: dto.tipo) else { return nil }
+            let fecha = FechaAPI.fecha(dto.creadaEn) ?? .now
+            return Notificacion(id: dto.id, usuarioId: usuarioId, tipo: tipo, titulo: dto.titulo, mensaje: dto.mensaje,
+                                operacionId: dto.operacionId, publicacionId: dto.publicacionId,
+                                leida: fecha <= ultimaLectura, creadaEn: fecha)
+        }
+    }
 
-    func marcarNotificacionesLeidas(usuarioId: Int) async throws {}
+    /// La API no guarda lecturas: se recuerda en el teléfono la hora de la última revisión.
+    func marcarNotificacionesLeidas(usuarioId: Int) async throws {
+        UserDefaults.standard.set(Date.now, forKey: Self.claveLectura(usuarioId))
+    }
+
+    private static func claveLectura(_ usuarioId: Int) -> String { "notificaciones.leidas.\(usuarioId)" }
 
     // MARK: Publicaciones
 
@@ -135,18 +150,26 @@ final class APIEcoRepository: EcoRepository {
         if let empresa = usuario.empresa, empresa.verificacion == .aprobada {
             cuerpo["empresa"] = empresa.id
         }
-        let dto: PublicacionDTO = try await cliente.post("mis-publicaciones/", cuerpo: cuerpo)
+        let dto: PublicacionDTO
+        if let foto = borrador.foto {
+            // Con foto, multipart: todos los campos viajan como texto.
+            let campos = cuerpo.mapValues { "\($0)" }
+            dto = try await cliente.subir("mis-publicaciones/", campos: campos, imagen: foto)
+        } else {
+            dto = try await cliente.post("mis-publicaciones/", cuerpo: cuerpo)
+        }
         return mapear(dto)
+    }
+
+    func detectarMaterial(foto: Data) async throws -> DeteccionMaterial {
+        let dto: DeteccionMaterialDTO = try await cliente.subir("ia/detectar-material/", imagen: foto)
+        return dto.modelo
     }
 
     func alternarPausa(publicacionId: Int, por usuario: Usuario) async throws {
         let actual: PublicacionDTO = try await cliente.get("mis-publicaciones/\(publicacionId)/")
         let accion = actual.estado == "pausada" ? "reanudar" : "pausar"
         try await cliente.ejecutar("mis-publicaciones/\(publicacionId)/\(accion)/")
-    }
-
-    func simularModeracion(publicacionId: Int, aprobar: Bool) async throws {
-        throw ErrorAPI.mensaje("Con datos reales, la moderación se hace en el panel web (/panel/).")
     }
 
     // MARK: Negociación

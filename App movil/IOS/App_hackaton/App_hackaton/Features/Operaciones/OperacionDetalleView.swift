@@ -177,5 +177,5 @@ struct OperacionDetalleView: View {
 
 #Preview("Comprador") {
     NavigationStack { OperacionDetalleView(operacionId: 1) }
-        .environment(AppStore.preview(como: MockData.comprador))
+        .environment(AppStore.preview())
 }

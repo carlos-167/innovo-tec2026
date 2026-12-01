@@ -63,7 +63,7 @@ struct PerfilView: View {
                     .background(Color.ecoSuperficie, in: .rect(cornerRadius: 22))
                     .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.ecoBorde))
 
-                    Text("Versión con datos de demostración · \(Marca.pie)")
+                    Text(Marca.pie)
                         .font(.caption)
                         .foregroundStyle(Color.ecoTintaSuave)
                         .frame(maxWidth: .infinity)

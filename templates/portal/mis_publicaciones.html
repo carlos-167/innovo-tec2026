@@ -1,10 +1,81 @@
 {% extends "portal/base_cuenta.html" %}
 {% load eco %}
 {% block seccion %}
-<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-  <h1 class="titulo-pagina mb-4">Mis publicaciones</h1>
-  <a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'portal:publicacion_crear' %}">+ Nueva</a>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <p class="eyebrow">Panel principal</p>
+    <h1 class="titulo-pagina">Mis publicaciones</h1>
+    <p class="subtitulo mt-1">Lo que tienes publicado, lo que has vendido y lo que está en curso.</p>
+  </div>
+  <a class="rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700" href="{% url 'portal:publicacion_crear' %}">+ Nueva publicación</a>
 </div>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+  <div class="tarjeta p-5">
+    <span class="kpi-icono verde"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg></span>
+    <p class="kpi-etiqueta mt-3">Publicaciones activas</p>
+    <p class="kpi-valor">{{ kpi_activas }}</p>
+    <p class="kpi-nota">Visibles o con reservas</p>
+  </div>
+  <div class="tarjeta p-5">
+    <span class="kpi-icono naranja"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <p class="kpi-etiqueta mt-3">En revisión</p>
+    <p class="kpi-valor">{{ kpi_pendientes }}</p>
+    <p class="kpi-nota">Esperan aprobación</p>
+  </div>
+  <div class="tarjeta p-5">
+    <span class="kpi-icono verde"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+    <p class="kpi-etiqueta mt-3">Vendido</p>
+    <p class="kpi-valor">{{ kpi_vendido|dinero }}</p>
+    <p class="kpi-nota">Operaciones entregadas</p>
+  </div>
+  <div class="tarjeta p-5">
+    <span class="kpi-icono"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l2 13H4L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
+    <p class="kpi-etiqueta mt-3">Material entregado</p>
+    <p class="kpi-valor">{{ kpi_kg|num }} kg</p>
+    <p class="kpi-nota">Solo unidades de peso</p>
+  </div>
+  <div class="tarjeta p-5">
+    <span class="kpi-icono"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>
+    <p class="kpi-etiqueta mt-3">Operaciones en curso</p>
+    <p class="kpi-valor">{{ kpi_en_curso }}</p>
+    <p class="kpi-nota">Aceptadas, en ruta o por confirmar</p>
+  </div>
+</div>
+
+<div class="mb-8 grid gap-4 xl:grid-cols-5">
+  <section class="tarjeta p-5 xl:col-span-2">
+    <h2 class="text-base font-extrabold">Ventas de los últimos 6 meses</h2>
+    <p class="subtitulo mb-4">Valor comercial de lo que vendiste (MXN)</p>
+    <div class="flex h-40 items-end gap-3" role="img" aria-label="Ventas por mes">
+      {% for m in ventas_mes %}
+      <div class="flex h-full flex-1 flex-col items-center justify-end gap-1" title="{{ m.mes }}: {{ m.valor|dinero }}">
+        <span class="text-[11px] font-semibold text-tinta/70">{% if m.valor %}{{ m.valor|dinero }}{% endif %}</span>
+        <div class="barra-mes w-full" style="height: {{ m.pct }}%"></div>
+        <span class="text-xs font-bold uppercase text-tinta/60">{{ m.mes }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="tarjeta p-5 xl:col-span-3">
+    <div class="mb-3 flex items-center justify-between">
+      <h2 class="text-base font-extrabold">Actividad reciente</h2>
+      <a class="text-sm font-semibold text-eco-700 hover:underline" href="{% url 'portal:historial' %}">Ver historial completo</a>
+    </div>
+    <div class="divide-y">
+    {% for o in recientes %}
+      <a href="{% url 'portal:operacion_detalle' o.pk %}" class="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm hover:bg-arena">
+        <span><span class="chip mr-2">{{ o.mi_rol }}</span><b>{{ o.publicacion.titulo }}</b> <span class="text-slate-400">· {{ o.folio }} · {{ o.creada|date:"d/m/Y" }}</span></span>
+        <span class="flex items-center gap-3"><span class="text-slate-600">{{ o.valor_comercial|dinero }}</span>{% badge o.estado o.get_estado_display %}</span>
+      </a>
+    {% empty %}
+      <p class="py-6 text-center text-sm text-slate-500">Aún no tienes operaciones. Cuando alguien solicite tus publicaciones aparecerán aquí.</p>
+    {% endfor %}
+    </div>
+  </section>
+</div>
+
+<h2 class="mb-3 text-lg font-extrabold">Publicaciones</h2>
 <form class="mb-4 flex flex-wrap gap-2 text-sm">
   <input name="q" maxlength="100" value="{{ q }}" placeholder="Buscar por título" class="rounded-lg border px-3 py-2">
   <select name="estado" class="rounded-lg border px-3 py-2"><option value="">Todos los estados</option>{% for v, l in estados %}<option value="{{ v }}" {% if estado == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>

@@ -33,7 +33,7 @@ nonisolated enum DomainError: LocalizedError, Equatable, Sendable {
         case .sesionRequerida:
             "Inicia sesión para continuar."
         case .credencialesInvalidas:
-            "Correo o contraseña incorrectos."
+            "Usuario o contraseña incorrectos."
         case .noEncontrado(let que):
             "No encontramos \(que)."
         case .sinPermiso(let accion):

@@ -2,7 +2,7 @@
 //  Notificacion.swift
 //  EcoCircular
 //
-//  Espejo de apps/notifications/models.py
+//  Avisos de GET /api/v1/notificaciones/ (solicitudes, operaciones y moderación).
 //
 
 import Foundation

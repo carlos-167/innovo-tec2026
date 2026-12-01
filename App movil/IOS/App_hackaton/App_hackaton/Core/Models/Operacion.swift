@@ -132,7 +132,7 @@ nonisolated struct Operacion: Identifiable, Hashable, Codable, Sendable {
     var pesos: [RegistroPeso]
     var comisiones: [Comision]
     var creadaEn: Date
-    /// Siguientes pasos que indica la API («programar», «registrar_entrega»…). nil con datos de demostración.
+    /// Siguientes pasos que indica la API («programar», «registrar_entrega»…). nil si el servidor no las envía.
     var accionesServidor: [String]? = nil
 
     /// El comprador puede registrar lo que recibió (peso real).

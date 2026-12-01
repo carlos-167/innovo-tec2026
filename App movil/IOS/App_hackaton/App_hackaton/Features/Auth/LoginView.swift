@@ -11,9 +11,9 @@ struct LoginView: View {
     @Environment(AppStore.self) private var store
 
     @AppStorage("login.recordarme") private var recordarme = true
-    @AppStorage("login.correo") private var correoGuardado = ""
+    @AppStorage("login.usuario") private var usuarioGuardado = ""
 
-    @State private var email = ""
+    @State private var nombreUsuario = ""
     @State private var contrasena = ""
     @State private var mostrarContrasena = false
     @State private var enviando = false
@@ -21,10 +21,10 @@ struct LoginView: View {
     @State private var aviso: String?
     @FocusState private var campo: Campo?
 
-    private enum Campo { case email, contrasena }
+    private enum Campo { case usuario, contrasena }
 
     private var formularioValido: Bool {
-        email.contains("@") && !contrasena.isEmpty
+        !nombreUsuario.trimmingCharacters(in: .whitespaces).isEmpty && !contrasena.isEmpty
     }
 
     var body: some View {
@@ -49,7 +49,7 @@ struct LoginView: View {
             }
             .ignoresSafeArea()
         }
-        .onAppear { if email.isEmpty { email = correoGuardado } }
+        .onAppear { if nombreUsuario.isEmpty { nombreUsuario = usuarioGuardado } }
         .alertaError($error)
         .alert("Próximamente", isPresented: Binding(get: { aviso != nil }, set: { if !$0 { aviso = nil } })) {
             Button("Entendido", role: .cancel) {}
@@ -112,13 +112,12 @@ struct LoginView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 4)
 
-                CampoEco(etiqueta: "Correo electrónico", icono: "envelope") {
-                    TextField("nombre@empresa.com", text: $email)
+                CampoEco(etiqueta: "Usuario", icono: "person") {
+                    TextField("Tu nombre de usuario", text: $nombreUsuario)
                         .textContentType(.username)
-                        .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .focused($campo, equals: .email)
+                        .focused($campo, equals: .usuario)
                         .submitLabel(.next)
                         .onSubmit { campo = .contrasena }
                 }
@@ -169,8 +168,6 @@ struct LoginView: View {
                 .buttonStyle(.ecoPrincipal)
                 .disabled(!formularioValido || enviando)
                 .padding(.top, 4)
-
-                cuentasDemo
             }
             .padding(22)
 
@@ -194,46 +191,14 @@ struct LoginView: View {
         .shadow(color: .black.opacity(0.06), radius: 16, y: 6)
     }
 
-    /// Cuentas de prueba con datos estáticos (sin servidor).
-    private var cuentasDemo: some View {
-        Menu {
-            ForEach(MockData.usuarios) { usuario in
-                Button {
-                    entrarDemo(usuario)
-                } label: {
-                    Label(usuario.nombre, systemImage: "person.crop.circle")
-                    Text(usuario.roles.map(\.nombre).joined(separator: ", "))
-                }
-            }
-        } label: {
-            Label("Entrar con datos de demostración", systemImage: "wand.and.stars")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.ecoVerde)
-                .frame(maxWidth: .infinity)
-        }
-    }
-
-    private func entrarDemo(_ usuario: Usuario) {
-        guard !enviando else { return }
-        enviando = true
-        Task {
-            defer { enviando = false }
-            do {
-                try await store.iniciarSesion(email: usuario.email, contrasena: "demo", demo: true)
-            } catch {
-                self.error = error.localizedDescription
-            }
-        }
-    }
-
     private func entrar() {
         guard formularioValido, !enviando else { return }
         enviando = true
         Task {
             defer { enviando = false }
             do {
-                try await store.iniciarSesion(email: email, contrasena: contrasena)
-                correoGuardado = recordarme ? email : ""
+                try await store.iniciarSesion(usuario: nombreUsuario, contrasena: contrasena)
+                usuarioGuardado = recordarme ? nombreUsuario.trimmingCharacters(in: .whitespaces) : ""
             } catch {
                 self.error = error.localizedDescription
             }
@@ -260,5 +225,5 @@ private struct CasillaEstilo: ToggleStyle {
 
 #Preview {
     LoginView()
-        .environment(AppStore(repositorio: InMemoryEcoRepository()))
+        .environment(AppStore.preview())
 }

@@ -9,13 +9,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.marketplace.models import HistorialPublicacion, Publicacion
 from apps.operaciones.models import Operacion
 
+from . import ia, resumen
 from .forms import PublicacionForm
 
 
@@ -64,7 +65,10 @@ def mis_publicaciones(request):
         qs = qs.filter(estado=estado)
     if q:
         qs = qs.filter(titulo__icontains=q)
-    return render(request, "portal/mis_publicaciones.html", {"pagina": _paginar(request, qs.distinct()), "estados": Publicacion.ESTADOS, "estado": estado, "q": q})
+    return render(request, "portal/mis_publicaciones.html", {
+        "pagina": _paginar(request, qs.distinct()), "estados": Publicacion.ESTADOS, "estado": estado, "q": q,
+        **resumen.tablero(request.user),
+    })
 
 
 @solo_empresas
@@ -105,6 +109,7 @@ def publicacion_editar(request, pk):
     return render(request, "portal/publicacion_form.html", {"form": form, "titulo": f"Editar «{pub.titulo}»"})
 
 
+
 @solo_empresas
 @require_POST
 def publicacion_accion(request, pk):
@@ -140,7 +145,21 @@ def historial(request):
     if q:
         ops_qs = ops_qs.filter(Q(folio__icontains=q) | Q(publicacion__titulo__icontains=q))
         pubs_qs = pubs_qs.filter(titulo__icontains=q)
-    return render(request, "portal/historial.html", {"operaciones": _paginar(request, ops_qs, 15), "publicaciones": pubs_qs[:50], "q": q})
+    return render(request, "portal/historial.html", {
+        "operaciones": _paginar(request, ops_qs, 15), "publicaciones": pubs_qs[:50], "q": q,
+        "resumen": resumen.resumen_historial(request.user), "ia_disponible": ia.disponible(),
+    })
+
+
+@solo_empresas
+@require_POST
+def historial_analisis(request):
+    """Analista IA: interpreta el historial (o responde una pregunta) y devuelve JSON."""
+    try:
+        datos = resumen.datos_para_ia(request.user)
+        return JsonResponse({"ok": True, **ia.analizar(request.user.pk, datos, request.POST.get("pregunta", ""))})
+    except ia.ErrorIA as e:
+        return JsonResponse({"ok": False, "error": str(e)}, status=503)
 
 
 @solo_empresas

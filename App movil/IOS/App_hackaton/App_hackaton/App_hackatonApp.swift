@@ -9,7 +9,7 @@ import SwiftUI
 
 @main
 struct App_hackatonApp: App {
-    /// Datos reales desde la API de Django. Las cuentas de demostración usan datos estáticos.
+    /// Datos reales desde la API de Django (Render + Supabase).
     @State private var store = AppStore(repositorio: APIEcoRepository())
 
     var body: some Scene {

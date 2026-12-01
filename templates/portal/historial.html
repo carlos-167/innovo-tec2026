@@ -1,16 +1,167 @@
 {% extends "portal/base_cuenta.html" %}
 {% load eco %}
 {% block seccion %}
-<h1 class="titulo-pagina mb-4">Historial completo</h1>
-<p class="mb-4 text-sm text-slate-500">Todas las operaciones y publicaciones de tu cuenta y de tus empresas.</p>
-<form class="mb-4 flex gap-2 text-sm"><input name="q" maxlength="100" value="{{ q }}" placeholder="Buscar por folio o título" class="rounded-lg border px-3 py-2"><button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Buscar</button></form>
-<h2 class="mb-3 text-base font-extrabold">Operaciones</h2>
+<div class="mb-6">
+  <p class="eyebrow">Historial completo</p>
+  <h1 class="titulo-pagina">Todo lo que has movido</h1>
+  <p class="subtitulo mt-1">Operaciones, publicaciones y alimentos de tu cuenta y de tus empresas, con un analista de IA que los interpreta.</p>
+</div>
+
+{% with t=resumen.totales %}
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+  <div class="tarjeta p-5"><p class="kpi-etiqueta">Material vendido o donado</p><p class="kpi-valor">{{ t.kg_vendidos|num }} kg</p><p class="kpi-nota">{{ t.valor_vendido|dinero }} en ventas</p></div>
+  <div class="tarjeta p-5"><p class="kpi-etiqueta">Material comprado</p><p class="kpi-valor">{{ t.kg_comprados|num }} kg</p><p class="kpi-nota">{{ t.valor_comprado|dinero }} en compras</p></div>
+  <div class="tarjeta p-5"><p class="kpi-etiqueta">Alimentos entregados</p><p class="kpi-valor">{{ t.kg_alimentos|num }} kg</p><p class="kpi-nota">Donados o con descuento</p></div>
+  <div class="tarjeta p-5"><p class="kpi-etiqueta">Operaciones</p><p class="kpi-valor">{{ t.operaciones }}</p><p class="kpi-nota">Incluye canceladas</p></div>
+  <div class="tarjeta p-5"><p class="kpi-etiqueta">Materiales distintos</p><p class="kpi-valor">{{ t.materiales }}</p><p class="kpi-nota">Entre ventas y compras</p></div>
+</div>
+{% endwith %}
+
+{# ---------------- Analista IA ---------------- #}
+<section id="analista" class="tarjeta mb-8 p-6" data-url="{% url 'portal:historial_analisis' %}">
+  {% csrf_token %}
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <span class="kpi-icono verde"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg></span>
+      <div>
+        <h2 class="text-lg font-extrabold">Analista IA</h2>
+        <p class="subtitulo">Lee tu historial y te dice cuánto cartón, plástico, alimentos y demás has movido, qué tendencias ve y qué te conviene hacer.</p>
+      </div>
+    </div>
+    <button id="ia-analizar" type="button" class="inline-flex items-center gap-2 rounded-lg bg-eco-600 px-4 py-2 text-sm text-white hover:bg-eco-700 disabled:opacity-60" {% if not ia_disponible %}disabled{% endif %}>Analizar mi historial</button>
+  </div>
+
+  {% if ia_disponible %}
+  <form id="ia-pregunta" class="mt-4 flex flex-wrap gap-2">
+    <input name="pregunta" maxlength="300" required class="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" placeholder="Pregunta algo, p. ej. ¿Cuánto cartón vendí este año y a qué precio promedio?">
+    <button class="rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-arena">Preguntar</button>
+  </form>
+  {% else %}
+  <p class="mt-4 rounded-lg bg-arena px-4 py-3 text-sm">El analista aún no está configurado: falta la variable <b>GROQ_API_KEY</b> en el servidor.</p>
+  {% endif %}
+
+  <div id="ia-estado" class="mt-4 hidden items-center gap-2 text-sm text-slate-600"><span class="ia-cargando"></span><span>Analizando tu historial…</span></div>
+  <p id="ia-error" class="mt-4 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"></p>
+
+  <div id="ia-resultado" class="mt-5 hidden space-y-5">
+    <p id="ia-resumen" class="text-[0.95rem] leading-relaxed"></p>
+    <div id="ia-cantidades" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"></div>
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div id="ia-bloque-hallazgos"><h3 class="kpi-etiqueta mb-2">Hallazgos</h3><ul id="ia-hallazgos" class="list-disc space-y-1 pl-5 text-sm"></ul></div>
+      <div id="ia-bloque-recomendaciones"><h3 class="kpi-etiqueta mb-2">Recomendaciones</h3><ul id="ia-recomendaciones" class="list-disc space-y-1 pl-5 text-sm"></ul></div>
+    </div>
+  </div>
+  <div id="ia-respuesta" class="mt-5 hidden rounded-xl bg-arena p-4">
+    <p class="kpi-etiqueta mb-1">Respuesta</p>
+    <p id="ia-respuesta-texto" class="text-sm leading-relaxed"></p>
+    <ul id="ia-cifras" class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600"></ul>
+  </div>
+  <p id="ia-nota" class="mt-4 hidden text-xs text-slate-500">Generado por IA a partir de tus datos. Las cifras exactas están en las tablas de abajo.</p>
+</section>
+
+{# ---------------- Cantidades exactas (base del análisis) ---------------- #}
+<h2 class="mb-3 text-lg font-extrabold">Cantidades por material</h2>
+<div class="mb-8 grid gap-4 xl:grid-cols-2">
+  <div class="overflow-x-auto tarjeta">
+    <p class="px-5 pt-4 text-sm font-extrabold">Vendido o donado</p>
+    <table class="mt-2 w-full text-left text-sm">
+      <thead class="tabla-cab"><tr><th>Material</th><th>Tipo</th><th class="text-right">Cantidad</th><th class="text-right">Valor</th><th class="text-right">Ops.</th></tr></thead>
+      <tbody class="divide-y">
+      {% for f in resumen.materiales_vendidos %}
+        <tr><td><b>{{ f.material }}</b><br><span class="text-xs text-slate-500">{{ f.categoria }}</span></td><td>{{ f.tipo|capfirst }}</td><td class="text-right">{{ f.cantidad|num }} {{ f.unidad }}</td><td class="text-right">{{ f.valor|dinero }}</td><td class="text-right">{{ f.operaciones }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="py-6 text-center text-slate-500">Todavía no has vendido ni donado material.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="overflow-x-auto tarjeta">
+    <p class="px-5 pt-4 text-sm font-extrabold">Comprado o recibido</p>
+    <table class="mt-2 w-full text-left text-sm">
+      <thead class="tabla-cab"><tr><th>Material</th><th>Tipo</th><th class="text-right">Cantidad</th><th class="text-right">Valor</th><th class="text-right">Ops.</th></tr></thead>
+      <tbody class="divide-y">
+      {% for f in resumen.materiales_comprados %}
+        <tr><td><b>{{ f.material }}</b><br><span class="text-xs text-slate-500">{{ f.categoria }}</span></td><td>{{ f.tipo|capfirst }}</td><td class="text-right">{{ f.cantidad|num }} {{ f.unidad }}</td><td class="text-right">{{ f.valor|dinero }}</td><td class="text-right">{{ f.operaciones }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="py-6 text-center text-slate-500">Todavía no has comprado material.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if resumen.alimentos %}
+<h2 class="mb-3 text-lg font-extrabold">Alimentos</h2>
+<div class="mb-8 overflow-x-auto tarjeta">
+  <table class="w-full text-left text-sm">
+    <thead class="tabla-cab"><tr><th>Tipo</th><th class="text-right">Publicaciones</th><th class="text-right">Publicado</th><th class="text-right">Entregado</th><th class="text-right">Aprovechado</th><th class="text-right">No aprovechadas</th></tr></thead>
+    <tbody class="divide-y">
+    {% for f in resumen.alimentos %}
+      <tr><td><b>{{ f.tipo }}</b></td><td class="text-right">{{ f.publicaciones }}</td><td class="text-right">{{ f.publicado_kg|num }} kg</td><td class="text-right">{{ f.entregado_kg|num }} kg</td><td class="text-right">{{ f.aprovechado_kg|num }} kg</td><td class="text-right">{{ f.no_aprovechadas }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{# ---------------- Detalle ---------------- #}
+<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+  <h2 class="text-lg font-extrabold">Operaciones</h2>
+  <form class="flex gap-2 text-sm"><input name="q" maxlength="100" value="{{ q }}" placeholder="Buscar por folio o título" class="rounded-lg border px-3 py-2"><button class="rounded-lg bg-eco-600 px-4 py-2 text-white">Buscar</button></form>
+</div>
 <div class="divide-y tarjeta">
 {% for o in operaciones %}<a href="{% url 'portal:operacion_detalle' o.pk %}" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm hover:bg-arena"><span><b>{{ o.folio }}</b> · {{ o.publicacion.titulo }} <span class="text-slate-400">· {{ o.creada|date:"d/m/Y" }}</span></span><span class="flex items-center gap-3"><span class="text-slate-600">{{ o.valor_comercial|dinero }}</span>{% badge o.estado o.get_estado_display %}</span></a>{% empty %}<p class="p-6 text-center text-sm text-slate-500">Sin operaciones.</p>{% endfor %}
 </div>
 {% include "partials/_paginacion.html" with pagina=operaciones %}
-<h2 class="mb-2 mt-8 font-semibold">Publicaciones</h2>
+<h2 class="mb-3 mt-8 text-lg font-extrabold">Publicaciones</h2>
 <div class="divide-y tarjeta">
 {% for p in publicaciones %}<a href="{% url 'portal:publicacion_detalle' p.pk %}" class="flex items-center justify-between px-4 py-3 text-sm hover:bg-arena"><span>{{ p.titulo }} <span class="text-slate-400">· {{ p.creada|date:"d/m/Y" }} · {{ p.cantidad|num }} {{ p.unidad }}</span></span>{% badge p.estado p.get_estado_display %}</a>{% empty %}<p class="p-6 text-center text-sm text-slate-500">Sin publicaciones.</p>{% endfor %}
 </div>
+
+<script>
+(function () {
+  var caja = document.getElementById('analista');
+  if (!caja) return;
+  var url = caja.getAttribute('data-url'), csrf = caja.querySelector('[name=csrfmiddlewaretoken]').value;
+  function $(id) { return document.getElementById(id); }
+  function mostrar(id, si) { $(id).classList.toggle('hidden', !si); if (id === 'ia-estado') $(id).classList.toggle('flex', si); }
+  function lista(id, elementos) {
+    var ul = $(id); ul.textContent = '';
+    (elementos || []).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    return (elementos || []).length;
+  }
+  function pintarAnalisis(d) {
+    $('ia-resumen').textContent = d.resumen || '';
+    var c = $('ia-cantidades'); c.textContent = '';
+    (d.cantidades || []).forEach(function (x) {
+      var t = document.createElement('div'); t.className = 'rounded-xl bg-arena p-4';
+      var a = document.createElement('p'); a.className = 'kpi-etiqueta'; a.textContent = x.material;
+      var b = document.createElement('p'); b.className = 'mt-1 text-xl font-extrabold'; b.textContent = x.cantidad;
+      var n = document.createElement('p'); n.className = 'kpi-nota'; n.textContent = x.detalle || '';
+      t.appendChild(a); t.appendChild(b); t.appendChild(n); c.appendChild(t);
+    });
+    mostrar('ia-bloque-hallazgos', lista('ia-hallazgos', d.hallazgos) > 0);
+    mostrar('ia-bloque-recomendaciones', lista('ia-recomendaciones', d.recomendaciones) > 0);
+    mostrar('ia-resultado', true);
+  }
+  function pintarRespuesta(d) {
+    $('ia-respuesta-texto').textContent = d.respuesta || '';
+    lista('ia-cifras', d.cifras);
+    mostrar('ia-respuesta', true);
+  }
+  function pedir(pregunta) {
+    var cuerpo = new URLSearchParams(); if (pregunta) cuerpo.append('pregunta', pregunta);
+    mostrar('ia-error', false); mostrar('ia-estado', true);
+    $('ia-analizar').disabled = true;
+    fetch(url, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: cuerpo, credentials: 'same-origin' })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Respuesta inesperada del servidor.' }; }); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.error || 'No se pudo analizar.');
+        if (pregunta) pintarRespuesta(d); else pintarAnalisis(d);
+        mostrar('ia-nota', true);
+      })
+      .catch(function (e) { $('ia-error').textContent = e.message; mostrar('ia-error', true); })
+      .finally(function () { mostrar('ia-estado', false); $('ia-analizar').disabled = false; });
+  }
+  $('ia-analizar').addEventListener('click', function () { pedir(''); });
+  var f = $('ia-pregunta');
+  if (f) f.addEventListener('submit', function (e) { e.preventDefault(); var q = f.pregunta.value.trim(); if (q) pedir(q); });
+})();
+</script>
 {% endblock %}

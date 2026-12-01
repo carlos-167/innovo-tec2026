@@ -114,10 +114,10 @@ struct AlimentoDetalleView: View {
 
 #Preview("Disponible") {
     NavigationStack { AlimentoDetalleView(alimentoId: 1) }
-        .environment(AppStore.preview(como: MockData.comprador))
+        .environment(AppStore.preview())
 }
 
 #Preview("Vencido") {
     NavigationStack { AlimentoDetalleView(alimentoId: 3) }
-        .environment(AppStore.preview(como: MockData.comprador))
+        .environment(AppStore.preview())
 }

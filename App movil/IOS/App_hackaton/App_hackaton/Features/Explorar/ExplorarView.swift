@@ -371,5 +371,5 @@ struct FechasAlimentoTexto: View {
 
 #Preview {
     NavigationStack { ExplorarView().destinosEco() }
-        .environment(AppStore.preview(como: MockData.comprador))
+        .environment(AppStore.preview())
 }

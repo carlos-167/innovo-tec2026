@@ -26,15 +26,10 @@ final class AppStore {
     private(set) var errorDeCarga: String?
     /// true mientras se revisa si hay una sesión guardada al abrir la app.
     private(set) var restaurandoSesion = false
-    /// true cuando se entró con las cuentas de demostración (datos estáticos).
-    private(set) var modoDemo = false
 
-    /// Repositorio principal (la API) y el que se usa en este momento.
-    @ObservationIgnored private let principal: any EcoRepository
-    @ObservationIgnored private var repositorio: any EcoRepository
+    @ObservationIgnored private let repositorio: any EcoRepository
 
     init(repositorio: any EcoRepository) {
-        self.principal = repositorio
         self.repositorio = repositorio
     }
 
@@ -51,19 +46,15 @@ final class AppStore {
         }
     }
 
-    /// `demo: true` entra con datos estáticos, sin servidor.
-    func iniciarSesion(email: String, contrasena: String, demo: Bool = false) async throws {
-        repositorio = demo ? InMemoryEcoRepository() : principal
-        modoDemo = demo
-        usuario = try await repositorio.iniciarSesion(email: email, contrasena: contrasena)
+    /// Igual que en la web: nombre de usuario (o correo) y contraseña.
+    func iniciarSesion(usuario nombre: String, contrasena: String) async throws {
+        usuario = try await repositorio.iniciarSesion(usuario: nombre, contrasena: contrasena)
         await refrescar()
     }
 
     func cerrarSesion() {
-        let anterior = repositorio
-        Task { await anterior.cerrarSesion() }
-        repositorio = principal
-        modoDemo = false
+        let repositorio = repositorio
+        Task { await repositorio.cerrarSesion() }
         usuario = nil
         solicitudes = []
         operaciones = []
@@ -84,7 +75,8 @@ final class AppStore {
             solicitudes = try await repositorio.solicitudes()
             operaciones = try await repositorio.operaciones()
             alimentos = try await repositorio.alimentos()
-            notificaciones = try await repositorio.notificaciones(usuarioId: usuario.id)
+            // Los avisos no deben impedir ver lo demás si fallan.
+            notificaciones = (try? await repositorio.notificaciones(usuarioId: usuario.id)) ?? notificaciones
             errorDeCarga = nil
         } catch is CancellationError {
             // La vista desapareció; no es un error para mostrar.
@@ -151,13 +143,13 @@ final class AppStore {
         await refrescar()
     }
 
-    func alternarPausa(_ publicacionId: Int) async throws {
-        try await repositorio.alternarPausa(publicacionId: publicacionId, por: try sesion())
-        await refrescar()
+    func detectarMaterial(foto: Data) async throws -> DeteccionMaterial {
+        _ = try sesion()
+        return try await repositorio.detectarMaterial(foto: foto)
     }
 
-    func simularModeracion(_ publicacionId: Int, aprobar: Bool) async throws {
-        try await repositorio.simularModeracion(publicacionId: publicacionId, aprobar: aprobar)
+    func alternarPausa(_ publicacionId: Int) async throws {
+        try await repositorio.alternarPausa(publicacionId: publicacionId, por: try sesion())
         await refrescar()
     }
 
@@ -226,16 +218,8 @@ final class AppStore {
 // MARK: - Previews
 
 extension AppStore {
-    /// Store con sesión iniciada y datos cargados al instante, para `#Preview`.
-    static func preview(como usuario: Usuario = MockData.generadora) -> AppStore {
-        let store = AppStore(repositorio: InMemoryEcoRepository(latencia: .zero))
-        store.usuario = usuario
-        store.materiales = MockData.materiales
-        store.publicaciones = MockData.publicaciones
-        store.solicitudes = MockData.solicitudes
-        store.operaciones = MockData.operaciones
-        store.alimentos = MockData.alimentos
-        store.notificaciones = MockData.notificaciones.filter { $0.usuarioId == usuario.id }
-        return store
+    /// Store para `#Preview`: conectado a la API, sin sesión (muestra estados vacíos).
+    static func preview() -> AppStore {
+        AppStore(repositorio: APIEcoRepository())
     }
 }

@@ -67,6 +67,27 @@ final class ClienteAPI {
         try decodificar(try await enviar("POST", ruta, cuerpo: cuerpo, encabezados: encabezados))
     }
 
+    /// POST multipart/form-data: campos de texto y, opcionalmente, una imagen JPEG.
+    func subir<T: Decodable>(_ ruta: String, campos: [String: String] = [:],
+                             imagen: Data?, nombreCampo: String = "foto") async throws -> T {
+        let limite = "Boundary-\(UUID().uuidString)"
+        var cuerpo = Data()
+        func agregar(_ texto: String) { cuerpo.append(Data(texto.utf8)) }
+        for (clave, valor) in campos.sorted(by: { $0.key < $1.key }) {
+            agregar("--\(limite)\r\nContent-Disposition: form-data; name=\"\(clave)\"\r\n\r\n\(valor)\r\n")
+        }
+        if let imagen {
+            agregar("--\(limite)\r\nContent-Disposition: form-data; name=\"\(nombreCampo)\"; filename=\"foto.jpg\"\r\n")
+            agregar("Content-Type: image/jpeg\r\n\r\n")
+            cuerpo.append(imagen)
+            agregar("\r\n")
+        }
+        agregar("--\(limite)--\r\n")
+        let url = URL(string: ruta, relativeTo: ConfiguracionAPI.urlBase)!
+        return try decodificar(try await enviar("POST", url: url, datos: cuerpo,
+                                                tipoContenido: "multipart/form-data; boundary=\(limite)"))
+    }
+
     /// POST cuyo resultado no se usa.
     func ejecutar(_ ruta: String, cuerpo: [String: Any] = [:]) async throws {
         _ = try await enviar("POST", ruta, cuerpo: cuerpo)
@@ -103,6 +124,13 @@ final class ClienteAPI {
 
     private func enviar(_ metodo: String, url: URL, cuerpo: [String: Any]? = nil,
                         encabezados: [String: String] = [:]) async throws -> Data {
+        let datos = try cuerpo.map { try JSONSerialization.data(withJSONObject: $0) }
+        return try await enviar(metodo, url: url, datos: datos, tipoContenido: datos == nil ? nil : "application/json",
+                                encabezados: encabezados)
+    }
+
+    private func enviar(_ metodo: String, url: URL, datos cuerpo: Data?, tipoContenido: String?,
+                        encabezados: [String: String] = [:]) async throws -> Data {
         var solicitud = URLRequest(url: url)
         solicitud.httpMethod = metodo
         solicitud.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -112,9 +140,9 @@ final class ClienteAPI {
         for (clave, valor) in encabezados {
             solicitud.setValue(valor, forHTTPHeaderField: clave)
         }
-        if let cuerpo {
-            solicitud.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            solicitud.httpBody = try JSONSerialization.data(withJSONObject: cuerpo)
+        if let cuerpo, let tipoContenido {
+            solicitud.setValue(tipoContenido, forHTTPHeaderField: "Content-Type")
+            solicitud.httpBody = cuerpo
         }
 
         let datos: Data
@@ -137,6 +165,8 @@ final class ClienteAPI {
             throw ErrorAPI.noAutorizado
         case 400..<500:
             throw ErrorAPI.mensaje(Self.mensajeDeError(datos) ?? "No se pudo completar la acción (\(http.statusCode)).")
+        case 503 where Self.mensajeDeError(datos) != nil:
+            throw ErrorAPI.mensaje(Self.mensajeDeError(datos)!)
         default:
             throw ErrorAPI.servidor(http.statusCode)
         }
