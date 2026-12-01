@@ -12,7 +12,7 @@
       <dt class="text-slate-500">Acordada / entregada / aceptada</dt><dd>{{ op.cantidad_acordada|num }} / {{ op.cantidad_entregada|num }} / {{ op.cantidad_aceptada|num }} {{ op.unidad }}</dd>
       <dt class="text-slate-500">Precio unitario</dt><dd>{{ op.precio_unitario|dinero }}</dd>
       <dt class="text-slate-500">Valor comercial (V = Q × P)</dt><dd class="font-semibold">{{ op.valor_comercial|dinero }}</dd>
-      <dt class="text-slate-500">Ingreso EcoCircular (Cg + Cc)</dt><dd class="font-semibold text-eco-700">{{ op.ingreso_intermediacion|dinero }}</dd>
+      <dt class="text-slate-500">Ingreso LÜMA (Cg + Cc)</dt><dd class="font-semibold text-eco-700">{{ op.ingreso_intermediacion|dinero }}</dd>
       <dt class="text-slate-500">Porcentajes congelados</dt><dd>G {{ op.pct_generador|num }}% · C {{ op.pct_comprador|num }}%</dd></dl></div>
   <div class="tarjeta p-5 text-sm"><h2 class="mb-3 text-base font-extrabold">Comisiones (independientes por parte)</h2>
     {% for c in comisiones %}
@@ -30,7 +30,7 @@
 
 {% if puede_finanzas and op.modalidad_cobro == 'plataforma' %}
 <div class="mt-4 tarjeta p-5 text-sm"><h2 class="mb-3 text-base font-extrabold">Modalidad B · dinero recibido por cuenta de terceros</h2>
-  <p class="mb-3 text-xs text-amber-700">El total recibido no es ingreso de EcoCircular: se separa lo del generador, las comisiones y lo pendiente de liquidar. Esta pantalla registra los movimientos; el procesamiento real requiere un proveedor de pagos con soporte para marketplace.</p>
+  <p class="mb-3 text-xs text-amber-700">El total recibido no es ingreso de LÜMA: se separa lo del generador, las comisiones y lo pendiente de liquidar. Esta pantalla registra los movimientos; el procesamiento real requiere un proveedor de pagos con soporte para marketplace.</p>
   {% if not liquidacion %}
   <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="flex flex-wrap items-center gap-2">{% csrf_token %}<input type="hidden" name="accion" value="pago_material"><input type="hidden" name="clave" value="{{ clave }}">
     <span>Pago del comprador por el material ({{ op.valor_comercial|dinero }}):</span><select name="metodo" class="rounded border px-2 py-1">{% for v, l in metodos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><input name="referencia" maxlength="120" data-solo="referencia" placeholder="Referencia del proveedor" class="rounded border px-2 py-1"><button class="rounded-lg bg-eco-600 px-3 py-1 text-white">Registrar pago recibido</button></form>
@@ -51,7 +51,7 @@
     <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="finalizar"><button class="rounded-lg bg-eco-600 px-4 py-1.5 text-white">Finalizar operación</button></form>
     {% else %}<p class="text-slate-500">La conciliación se habilita cuando el comprador confirma la recepción.</p>{% endif %}
     <h2 class="mb-2 mt-5 font-semibold">Historial de estados</h2>
-    <ol class="space-y-1 border-l-2 border-eco-100 pl-3 text-xs">{% for h in historial %}<li>{{ h.fecha|date:"d/m H:i" }} · {{ h.get_estado_nuevo_display|default:h.estado_nuevo }} · {{ h.nota }}</li>{% endfor %}</ol></div>
+    <ol class="space-y-1 border-l-2 border-eco-100 pl-3 text-xs">{% for h in historial %}<li>{{ h.fecha|date:"d/m H:i" }} · {{ h.estado_nuevo_legible }} · {{ h.nota }}</li>{% endfor %}</ol></div>
 </div>
 
 <div class="mt-4 tarjeta p-5 text-sm">
@@ -83,7 +83,7 @@
       <form method="post" action="{% url 'panel:finanzas_accion' op.pk %}" class="mt-3 space-y-2">{% csrf_token %}<input type="hidden" name="accion" value="disputa">
         {% with form=form_disputa %}{% include "partials/_form.html" %}{% endwith %}<button class="rounded-lg bg-amber-600 px-4 py-1.5 text-white">Abrir disputa</button></form></details>
     {% endif %}
-    {% if op.estado == 'en_disputa' %}<p class="text-amber-700 md:col-span-2">Hay una disputa abierta: resuélvela en <a class="underline" href="{% url 'panel:disputas' %}">Disputas</a>.</p>{% endif %}
+    {% if op.estado == 'en_disputa' %}<p class="text-amber-700 md:col-span-2">Hay una disputa abierta: {% if user.is_superuser or 'R01' in user.codigos_rol or 'R02' in user.codigos_rol %}resuélvela en <a class="underline" href="{% url 'panel:disputas' %}">Disputas</a>.{% else %}la resuelve el equipo operativo.{% endif %}</p>{% endif %}
   </div>
 </div>
 {% endblock %}

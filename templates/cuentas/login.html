@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Entrar · EcoCircular{% endblock %}
+{% block title %}Entrar · LÜMA{% endblock %}
 {% block shell %}
 <div class="grid min-h-screen lg:grid-cols-[minmax(320px,32%)_1fr]">
   <section class="acceso-izq hidden flex-col justify-between p-10 lg:flex">
@@ -19,7 +19,7 @@
     <div class="tarjeta w-full max-w-md overflow-hidden">
       <div class="p-8">
         <div class="mb-6 flex items-center gap-2 text-bosque lg:hidden"><span class="rounded-xl bg-bosque px-3 py-1.5 text-white flex items-center gap-2">{% include "partials/_logo.html" %}</span></div>
-        <h1 class="titulo-pagina mb-1 text-center lg:text-left">Bienvenido a EcoCircular</h1>
+        <h1 class="titulo-pagina mb-1 text-center lg:text-left">Bienvenido a LÜMA</h1>
         <p class="subtitulo mb-6 text-center lg:text-left">Accede con tu nombre de usuario y contraseña.</p>
         <form method="post" class="space-y-5">{% csrf_token %}
           {% if form.errors %}<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">Usuario o contraseña incorrectos.</div>{% endif %}

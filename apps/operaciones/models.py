@@ -35,7 +35,7 @@ class Operacion(models.Model):
     ESTADOS_CANCELABLES = [SOLICITADA, EN_NEGOCIACION, ACEPTADA, PENDIENTE_PAGO, PROGRAMADA, EN_TRANSITO]
 
     DIRECTO, PLATAFORMA = "directo", "plataforma"
-    MODALIDADES_COBRO = [(DIRECTO, "Pago directo entre participantes"), (PLATAFORMA, "Pago mediante EcoCircular")]
+    MODALIDADES_COBRO = [(DIRECTO, "Pago directo entre participantes"), (PLATAFORMA, "Pago mediante LÜMA")]
 
     folio = models.CharField(max_length=20, unique=True, blank=True)
     publicacion = models.ForeignKey("marketplace.Publicacion", on_delete=models.PROTECT, related_name="operaciones")
@@ -173,6 +173,10 @@ class HistorialOperacion(models.Model):
 
     class Meta:
         ordering = ["fecha", "id"]
+
+    @property
+    def estado_nuevo_legible(self):
+        return dict(Operacion.ESTADOS).get(self.estado_nuevo, self.estado_nuevo)
 
 
 class Comision(models.Model):

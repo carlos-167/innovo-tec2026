@@ -77,7 +77,7 @@ def _llamar(mensajes, modelo_id=None, json_mode=True):
     peticion = urllib.request.Request(
         URL, data=json.dumps(cuerpo).encode(), method="POST",
         headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}", "Content-Type": "application/json",
-                 "User-Agent": "LUMA-EcoCircular/1.0"},
+                 "User-Agent": "LUMA/1.0"},
     )
     try:
         with urllib.request.urlopen(peticion, timeout=TIEMPO_MAXIMO) as r:

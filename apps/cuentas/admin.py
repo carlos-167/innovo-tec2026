@@ -6,7 +6,7 @@ from .models import BitacoraAdmin, DocumentoEmpresa, Empresa, EmpresaUsuario, Ro
 
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
-    fieldsets = UserAdmin.fieldsets + (("EcoCircular", {"fields": ("telefono", "roles", "contacto_verificado", "suspendido_motivo")}),)
+    fieldsets = UserAdmin.fieldsets + (("LÜMA", {"fields": ("telefono", "roles", "contacto_verificado", "suspendido_motivo")}),)
     list_display = ("username", "email", "is_active", "is_staff")
     filter_horizontal = ("roles", "groups", "user_permissions")
 

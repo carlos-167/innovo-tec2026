@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from .servicios import calcular, operaciones_filtradas
 
-FUENTE = "Base de datos EcoCircular (operaciones, comisiones y publicaciones)"
+FUENTE = "Base de datos LÜMA (operaciones, comisiones y publicaciones)"
 COLUMNAS = ["Folio", "Fecha", "Tipo", "Categoría", "Material", "Generador", "Comprador", "Estado", "Cobro",
             "Acordada", "Entregada", "Aceptada", "Aprovechada", "Unidad", "Precio unitario", "Valor", "Com. generador", "Com. comprador", "Municipio", "Entidad"]
 
@@ -39,14 +39,14 @@ def _resumen(datos):
 
 
 def _encabezado(f):
-    return [("Reporte EcoCircular", ""), ("Periodo", f.periodo()), ("Generado", timezone.localtime().strftime("%Y-%m-%d %H:%M")),
+    return [("Reporte LÜMA", ""), ("Periodo", f.periodo()), ("Generado", timezone.localtime().strftime("%Y-%m-%d %H:%M")),
             ("Filtros", f.descripcion()), ("Fuente de datos", FUENTE)]
 
 
 def exportar_csv(f):
     datos = calcular(f)
     resp = HttpResponse(content_type="text/csv; charset=utf-8")
-    resp["Content-Disposition"] = 'attachment; filename="reporte_ecocircular.csv"'
+    resp["Content-Disposition"] = 'attachment; filename="reporte_luma.csv"'
     resp.write("﻿")
     w = csv.writer(resp)
     for fila in _encabezado(f):
@@ -95,7 +95,7 @@ def exportar_excel(f):
     buf = io.BytesIO()
     wb.save(buf)
     resp = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    resp["Content-Disposition"] = 'attachment; filename="reporte_ecocircular.xlsx"'
+    resp["Content-Disposition"] = 'attachment; filename="reporte_luma.xlsx"'
     return resp
 
 
@@ -107,9 +107,9 @@ def exportar_pdf(f):
 
     datos = calcular(f)
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36, title="Reporte EcoCircular")
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36, title="Reporte LÜMA")
     st = getSampleStyleSheet()
-    el = [Paragraph("Reporte EcoCircular", st["Title"])]
+    el = [Paragraph("Reporte LÜMA", st["Title"])]
     for k, v in _encabezado(f)[1:]:
         el.append(Paragraph(f"<b>{k}:</b> {v}", st["Normal"]))
     el.append(Spacer(1, 14))
@@ -127,5 +127,5 @@ def exportar_pdf(f):
     el.append(Paragraph("Publicado no equivale a recuperado: los kg «aceptados» son los validados por el receptor.", st["Italic"]))
     doc.build(el)
     resp = HttpResponse(buf.getvalue(), content_type="application/pdf")
-    resp["Content-Disposition"] = 'attachment; filename="reporte_ecocircular.pdf"'
+    resp["Content-Disposition"] = 'attachment; filename="reporte_luma.pdf"'
     return resp

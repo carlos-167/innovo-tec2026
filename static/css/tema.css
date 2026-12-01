@@ -1,5 +1,5 @@
 /*
-  Sistema visual de EcoCircular (estilo de las pantallas de referencia).
+  Sistema visual de LÜMA.
   Cambiar los tokens de :root basta para re-colorear toda la web; un diseño
   distinto puede reemplazar este archivo desde temas/<nombre>/static/css/.
   Los colores van como "R G B" para que Tailwind pueda aplicar opacidad.
@@ -270,3 +270,7 @@ html.oscuro .opcion-apariencia input:checked + span { outline-color: rgb(var(--m
 .muestra-modo.claro { background: linear-gradient(90deg, rgb(var(--bosque)) 0 22%, rgb(255 249 237) 22%); }
 .muestra-modo.oscuro { background: linear-gradient(90deg, rgb(var(--bosque-oscuro)) 0 22%, rgb(16 21 19) 22%); }
 .muestra-modo.sistema { background: linear-gradient(90deg, rgb(var(--bosque)) 0 22%, rgb(255 249 237) 22% 61%, rgb(16 21 19) 61%); }
+
+/* Texto de ayuda de los formularios (incluye la lista de reglas de contraseña). */
+.ayuda { margin-top: .3rem; font-size: .8rem; line-height: 1.15rem; color: rgb(var(--tinta) / .6); }
+.ayuda ul { margin: 0; padding-left: 1.1rem; list-style: disc; }

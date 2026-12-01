@@ -1,4 +1,4 @@
-# EcoCircular (Django + Supabase PostgreSQL)
+# LÜMA (Django + Supabase PostgreSQL)
 
 Plataforma web de intermediación y aprovechamiento de recursos: marketplace de residuos y productos reutilizables,
 comisión bilateral, rescate de alimentos, finanzas y estadísticas de impacto.

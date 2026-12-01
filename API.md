@@ -1,4 +1,4 @@
-# API REST v1 — apps móviles EcoCircular (iOS y Android)
+# API REST v1 — apps móviles LÜMA (iOS y Android)
 
 Base: `http://<servidor>/api/v1/` · JSON · Django REST Framework.
 
