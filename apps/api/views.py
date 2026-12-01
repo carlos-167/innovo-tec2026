@@ -4,6 +4,7 @@ Las reglas de negocio NO se duplican aquí: se reutilizan los servicios de
 apps.operaciones.services (aceptar, programar, entregar, confirmar, cancelar,
 disputas). Esta capa solo autentica, decide quién puede hacer qué y da formato.
 """
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -26,6 +27,7 @@ from apps.alimentos.models import PublicacionAlimento
 from apps.catalogo.models import Categoria
 from apps.contenido.models import Articulo
 from apps.cuentas.forms import RegistroParticularForm
+from apps.cuentas.models import Usuario
 from apps.estadisticas.servicios import _suma_kg
 from apps.marketplace.models import Favorito, HistorialPublicacion, Publicacion, Solicitud
 from apps.operaciones import services as ops
@@ -82,6 +84,17 @@ class LogoutView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+def _usuario_desde_correo(email):
+    """Nombre de usuario válido (4-30: letras, números, . _ -) y único, a partir del correo."""
+    base = re.sub(r"[^A-Za-z0-9._-]", "", email.split("@")[0])[:24] or "usuario"
+    base = base.ljust(4, "0")
+    candidato, n = base, 1
+    while Usuario.objects.filter(username__iexact=candidato).exists():
+        n += 1
+        candidato = f"{base}{n}"
+    return candidato
+
+
 class RegistroView(APIView):
     """POST /api/v1/auth/registro/ · crea un usuario particular (R08) y devuelve su token.
 
@@ -98,7 +111,7 @@ class RegistroView(APIView):
         entrada.is_valid(raise_exception=True)
         d = entrada.validated_data
         form = RegistroParticularForm(data={
-            "username": d["email"].lower(), "first_name": d["first_name"], "last_name": d["last_name"],
+            "username": _usuario_desde_correo(d["email"].lower()), "first_name": d["first_name"], "last_name": d["last_name"],
             "email": d["email"], "telefono": d.get("telefono", ""),
             "password1": d["password"], "password2": d["password"],
         })
